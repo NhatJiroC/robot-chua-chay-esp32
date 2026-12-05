@@ -18,6 +18,10 @@
   App nhận diện lửa bằng YOLO kết hợp màu và điều khiển xe qua Wi-Fi.
 </p>
 
+<p align="center">
+  <a href="https://minhnhatpham329-cpu.github.io/robot-chua-chay-esp32/"><b>🕹️ Mở mô phỏng 3D ngay trên trình duyệt</b></a>
+</p>
+
 ---
 
 ## 🎬 Xe chạy thật
@@ -45,6 +49,41 @@
 
 > [!NOTE]
 > Đây là các video thử nghiệm tạm thời, quay ngày 05/12/2026 với firmware V5.25 đến V5.27. Bản V5.28 trong repo sửa các lỗi thấy trong chính những video này. V5.28 mới chạy đạt trên mô phỏng, **chưa thử trên xe thật**. Các video đã bỏ tiếng và làm mờ địa chỉ mạng.
+
+## 🕹️ Mô phỏng 3D
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="https://minhnhatpham329-cpu.github.io/robot-chua-chay-esp32/"><img src="docs/assets/sim_phun.jpg" alt="Mô phỏng 3D: xe căn tâm vòi và phun nước dập lửa"></a><br>
+      <sub><b>Chạy tự động:</b> lùi ra 53 cm, lửa nằm đúng dấu tâm vòi, bơm nước</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="https://minhnhatpham329-cpu.github.io/robot-chua-chay-esp32/?view=devices"><img src="docs/assets/sim_thiet_bi.jpg" alt="Mô phỏng 3D: xem từng thiết bị trên xe"></a><br>
+      <sub><b>Xem thiết bị:</b> bấm vào linh kiện để xem chân nối và vai trò</sub>
+    </td>
+  </tr>
+</table>
+
+**[▶ Mở mô phỏng 3D](https://minhnhatpham329-cpu.github.io/robot-chua-chay-esp32/)** chạy ngay trên trình duyệt, không cần cài gì. GitHub không chạy được mã trong README, nên mô phỏng nằm ở trang GitHub Pages của repo. Toàn bộ là một file [`docs/index.html`](docs/index.html) dùng three.js.
+
+- **Xe và thiết bị.** Mô hình dựng theo xe thật và [sơ đồ mạch tổng](docs/hardware/so_do_mach_tong.svg):
+  - 3 mạch hạ áp có màn LED: XL4016 6 V, XL4015 #1 và #2 5 V.
+  - 3 cảm biến lửa LM393 ở mũi xe, cảm biến khói MQ-2 ở góc trước bên phải, siêu âm HC-SR04.
+  - ESP32 chính, ESP32-CAM trên khung pan-tilt 2 servo, TB6612FNG, MOSFET, bơm RS365, bình nước và vòi cố định.
+  - Bấm nút **Thiết bị** để mô phỏng tạm dừng và xem chân nối của từng linh kiện.
+- **Lõi rút gọn theo V5.28.**
+  - Xe cần đủ 2 phiếu bằng chứng (camera, hồng ngoại, khói).
+  - Xe căn lửa vào dấu "tâm vòi" x −0,23 và chỉ phun ở 46–60 cm.
+  - Lửa gần hơn thì xe lùi liền một mạch.
+  - Mỗi nhịp phun tối đa 3 giây.
+  - Không có lửa thì xe tuần tra.
+- **Kịch bản:** lửa ở xa, lửa sát 18 cm, lửa sau lưng xe, không có lửa. Có thể tự đặt lửa ở bất kỳ đâu trong phòng.
+- **Camera trên xe:** khung nhìn từ ESP32-CAM, có hộp lửa và dấu tâm vòi như trong app.
+- **Thủ công:** W A S D để chạy, giữ P để bơm, Space để dừng khẩn.
+
+> [!NOTE]
+> Mô phỏng này để minh hoạ. Cảm biến chỉ là mô hình gần đúng. Phép kiểm chính thức của firmware là 18 bộ test C++ trong [`firmware/fire_core/test`](firmware/fire_core/test).
 
 ## ✨ Có gì mới trong V5.28 · App V2.26
 
@@ -196,8 +235,9 @@ robot-chua-chay-esp32/
 ├── docs/
 │   ├── HUONG_DAN.txt         # Hướng dẫn sử dụng và ghi chú từng phiên bản
 │   ├── QUY_TRINH_AUTO.md     # Quy trình chạy AUTO
+│   ├── index.html            # Mô phỏng 3D (three.js), trang GitHub Pages
 │   ├── hardware/             # Sơ đồ mạch tổng (SVG, HTML, ảnh xem nhanh)
-│   ├── assets/               # Ảnh bìa, logo, ảnh xe
+│   ├── assets/               # Ảnh bìa, logo, ảnh xe, ảnh mô phỏng
 │   └── media/                # Video thử nghiệm và ảnh GIF
 └── CHANGELOG.md              # Lịch sử phiên bản V5.10 → V5.28
 ```

@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robot chữa cháy ESP32 · Mô phỏng 3D</title>
+<meta name="description" content="Mô phỏng 3D xe robot chữa cháy ESP32: tuần tra, phát hiện lửa, căn tâm vòi, lùi ra tầm phun 46–60 cm và dập lửa.">
+<link rel="icon" href="assets/logo.svg">
+<style>
+:root{--bg:#0b0c10;--panel:rgba(14,16,22,.84);--line:rgba(255,255,255,.11);--text:#e9edf3;--mut:#9aa3b2;--fire:#ff8a1f;--fire2:#ff4a1c;--water:#5aa2ff;--ok:#2fd27a;--warn:#ffc53d;--bad:#ff4d4f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow:hidden}
+#app{position:fixed;inset:0}
+#app canvas{display:block}
+.panel{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.hidden{display:none!important}
+#top{left:12px;top:12px;padding:9px 14px 9px 10px;display:flex;gap:11px;align-items:center}
+#top img{width:40px;height:40px}
+#top h1{margin:0;font-size:16px;font-weight:800;letter-spacing:-.01em}
+#top h1 span{color:var(--fire)}
+#top .sub{font:600 10.5px/1.3 "Cascadia Mono",Consolas,monospace;color:var(--fire);letter-spacing:.07em}
+#top a{color:var(--water);font-size:12px;text-decoration:none}
+#ctrl{right:12px;top:12px;padding:9px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;max-width:min(560px,calc(100vw - 24px))}
+.grp{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;align-items:center}
+.grp .k{color:var(--mut);font-size:11.5px;margin-right:2px}
+button,select{font:600 12.5px "Segoe UI",system-ui,sans-serif;color:var(--text);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:9px;padding:6px 10px;cursor:pointer}
+select{padding:5px 6px}
+select option{background:#15171d}
+button:hover{background:rgba(255,255,255,.13)}
+button.on{background:var(--fire);border-color:var(--fire);color:#141414}
+button.blue.on{background:var(--water);border-color:var(--water)}
+button.stop{background:#d9363e;border-color:#ff6b6b;color:#fff;letter-spacing:.03em}
+button.stop.on{background:#fff;color:#d9363e}
+#status{right:12px;top:150px;width:286px;padding:12px 13px;max-height:calc(100vh - 170px);overflow:auto}
+.st{display:flex;align-items:center;gap:10px}
+.st .dot{width:12px;height:12px;border-radius:50%;background:var(--mut);box-shadow:0 0 0 4px rgba(255,255,255,.06)}
+.st .name{font-size:18px;font-weight:800;line-height:1.15}
+.st .code{font:600 10.5px Consolas,monospace;color:var(--mut);letter-spacing:.05em}
+.desc{color:#c6cdd8;margin:6px 0 10px;min-height:36px}
+.row{display:flex;justify-content:space-between;align-items:center;margin:5px 0;gap:8px}
+.row .l{color:var(--mut)}
+.row .v{font:700 13px Consolas,monospace}
+.bar{height:6px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;flex:1;margin-left:8px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb347,#ff4a1c)}
+.sec{margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}
+.sec h3{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--mut)}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chip{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--mut)}
+.chip.on{background:rgba(255,138,31,.18);border-color:var(--fire);color:#ffd0a6}
+.range{font-size:11px;color:var(--mut)}
+.in{color:var(--ok)!important}
+.out{color:var(--warn)!important}
+#log{font:11.5px/1.5 Consolas,monospace;color:#b9c2cf;max-height:150px;overflow:hidden}
+#log div b{color:#ffd0a6;font-weight:600}
+#log div span{color:#6f7a8a}
+#resume{width:100%;margin-top:8px;background:var(--fire);color:#141414;border-color:var(--fire)}
+#cam{left:12px;bottom:12px;padding:8px;width:338px}
+#cam .ttl{display:flex;justify-content:space-between;align-items:center;margin:0 2px 6px;font-weight:700;font-size:12px}
+#cam .ttl span{font-weight:600;color:var(--ok);font-size:11px}
+#camview{position:relative;width:320px;height:240px;border-radius:9px;overflow:hidden;background:#000}
+#camview canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+#camtxt{position:absolute;left:8px;top:8px;font-size:10.5px;font-weight:700;background:rgba(0,0,0,.6);padding:2px 7px;border-radius:999px}
+#camtxt.fire{background:var(--fire2)}
+.x{position:absolute;width:22px;height:22px;transform:translate(-50%,-50%)}
+.x:before,.x:after{content:"";position:absolute;background:rgba(255,255,255,.75)}
+.x:before{left:10px;top:0;width:2px;height:22px}.x:after{top:10px;left:0;height:2px;width:22px}
+#aim:before,#aim:after{background:var(--fire)}
+#aim span{position:absolute;left:24px;top:14px;font-size:10px;font-weight:800;color:var(--fire);white-space:nowrap}
+#fbox{position:absolute;border:2px solid var(--fire2);border-radius:6px;background:rgba(255,74,28,.10)}
+#fbox span{position:absolute;left:50%;top:-17px;transform:translateX(-50%);background:var(--fire2);color:#fff;font-size:10px;font-weight:800;padding:0 6px;border-radius:4px;white-space:nowrap}
+#fbox.nghi{border-color:var(--warn);background:rgba(255,197,61,.08)}
+#fbox.nghi span{background:var(--warn);color:#111}
+#bottomcam{position:absolute;left:8px;bottom:6px;font-size:10px;color:#ddd;background:rgba(0,0,0,.55);padding:1px 6px;border-radius:6px}
+#devlist{left:12px;bottom:12px;width:min(560px,calc(100vw - 330px));padding:10px 12px}
+#devlist .t{font-size:11.5px;color:var(--mut);margin-bottom:6px}
+#devlist .gl{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin:4px 0}
+#devlist .gl b{width:76px;font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.07em}
+#devlist .gl button{padding:3px 9px;font-size:12px}
+#devlist .gl button.sel{background:var(--fire);color:#111;border-color:var(--fire)}
+#info{position:relative;padding:0 26px 9px 0;margin-bottom:8px;border-bottom:1px solid var(--line)}
+#info h2{margin:0 0 3px;font-size:15px}
+#info .pins{font:700 12px Consolas,monospace;color:#ffd0a6;margin-bottom:5px}
+#info p{margin:0;color:#c6cdd8}
+#info .x2{position:absolute;right:0;top:-2px;padding:2px 8px}
+body.devs #cam{display:none}
+#hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);font-size:11.5px;color:var(--mut);background:rgba(14,16,22,.7);padding:5px 12px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+#note{position:absolute;right:12px;bottom:12px;font-size:10.5px;color:#7d8696;max-width:300px;text-align:right}
+.lbl{font:700 10px "Segoe UI",system-ui,sans-serif;color:#fff;background:rgba(10,12,16,.72);border:1px solid rgba(255,255,255,.2);padding:1px 6px;border-radius:6px;white-space:nowrap;pointer-events:auto;cursor:pointer;transform:translateY(-12px)}
+.lbl:hover,.lbl.sel{background:var(--fire);color:#111;border-color:var(--fire)}
+body.placing #app{cursor:crosshair}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:9;font-size:14px;color:var(--mut)}
+@media (max-width:1100px){#hint{display:none}}
+@media (max-width:760px){
+  #status{top:auto;bottom:12px;width:200px;max-height:42vh;padding:9px}
+  #cam{width:218px}#camview{width:200px;height:150px}
+  #ctrl{top:72px;left:12px;right:12px;align-items:stretch}.grp{justify-content:flex-start}
+  #note{display:none}.desc{min-height:0}
+  #devlist{width:calc(100vw - 24px)}body.devs #status{display:none}
+}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="load">Đang nạp mô phỏng 3D…</div>
+<div id="app"></div>
+
+<div id="top" class="panel">
+  <img src="assets/logo.svg" alt="">
+  <div>
+    <h1>Robot <span>chữa cháy</span> ESP32</h1>
+    <div class="sub">MÔ PHỎNG 3D · FIRE_CORE V5.28 · APP V2.26</div>
+    <a href="https://github.com/minhnhatpham329-cpu/robot-chua-chay-esp32">Mã nguồn trên GitHub ↗</a>
+  </div>
+</div>
+
+<div id="ctrl" class="panel">
+  <div class="grp">
+    <button id="bAuto" class="on">Tự động</button>
+    <button id="bManual">Thủ công</button>
+    <button id="bStop" class="stop">DỪNG KHẨN</button>
+  </div>
+  <div class="grp">
+    <span class="k">Kịch bản</span>
+    <button data-sc="far">Lửa ở xa</button>
+    <button data-sc="near">Lửa sát 18 cm</button>
+    <button data-sc="back">Lửa sau lưng xe</button>
+    <button data-sc="none">Không có lửa</button>
+    <button id="bFire">🔥 Đặt lửa</button>
+  </div>
+  <div class="grp">
+    <button id="bLabels" class="blue">Thiết bị</button>
+    <button id="bViz" class="blue on">Vùng cảm biến</button>
+    <button id="bFollow" class="blue on">Theo xe</button>
+    <button id="bSpeed">Tốc độ 1×</button>
+    <select id="selPatrol" title="patrol_mode">
+      <option value="2">Không lửa: xoay + đi</option>
+      <option value="1">Không lửa: chỉ xoay nhìn</option>
+      <option value="0">Không lửa: đứng yên</option>
+    </select>
+  </div>
+</div>
+
+<div id="status" class="panel">
+  <div class="st"><div class="dot" id="sDot"></div><div><div class="name" id="sName">Đang theo dõi</div><div class="code" id="sCode">IDLE</div></div></div>
+  <div class="desc" id="sDesc"></div>
+  <div class="sec">
+    <h3>Phiếu bằng chứng</h3>
+    <div class="chips"><span class="chip" id="vCam">Camera</span><span class="chip" id="vIr">Hồng ngoại</span><span class="chip" id="vSmoke">Khói</span></div>
+  </div>
+  <div class="sec">
+    <h3>Cảm biến</h3>
+    <div class="row"><span class="l">Siêu âm HC-SR04</span><span class="v" id="sSonar">—</span></div>
+    <div class="range" id="sRange">Tầm phun 46–60 cm</div>
+    <div class="row"><span class="l">Lửa trái</span><span class="v" id="ir0">4095</span><div class="bar"><i id="irb0"></i></div></div>
+    <div class="row"><span class="l">Lửa giữa</span><span class="v" id="ir1">4095</span><div class="bar"><i id="irb1"></i></div></div>
+    <div class="row"><span class="l">Lửa phải</span><span class="v" id="ir2">4095</span><div class="bar"><i id="irb2"></i></div></div>
+    <div class="row"><span class="l">Khói MQ-2</span><span class="v" id="sMq">97 mV</span></div>
+  </div>
+  <div class="sec">
+    <h3>Tải</h3>
+    <div class="row"><span class="l">Bánh trái / phải (PWM)</span><span class="v" id="sPwm">0 / 0</span></div>
+    <div class="row"><span class="l">Bơm RS365</span><span class="v" id="sPump">TẮT</span></div>
+    <div class="row"><span class="l">Lửa còn lại</span><span class="v" id="sFire">—</span></div>
+  </div>
+  <button id="resume" class="hidden">Tiếp tục AUTO</button>
+  <div class="sec"><h3>Nhật ký lõi</h3><div id="log"></div></div>
+</div>
+
+<div id="cam" class="panel">
+  <div class="ttl">Camera trên xe <span id="camFps">Trực tiếp</span></div>
+  <div id="camview">
+    <canvas id="camcanvas"></canvas>
+    <div id="camtxt">KẾT HỢP: không thấy lửa</div>
+    <div class="x" id="cross"></div>
+    <div class="x" id="aim"><span>tâm vòi</span></div>
+    <div id="fbox" class="hidden"><span>lửa</span></div>
+    <div id="bottomcam">x 0,00 · y 0,00</div>
+  </div>
+</div>
+
+<div id="devlist" class="panel hidden">
+  <div id="info" class="hidden"><button class="x2" id="infoClose">✕</button><h2 id="iName"></h2><div class="pins" id="iPins"></div><p id="iDesc"></p></div>
+  <div class="t">Đang xem thiết bị, mô phỏng tạm dừng. Bấm tên dưới đây hoặc bấm thẳng vào linh kiện trên xe.</div>
+  <div id="glist"></div>
+</div>
+<div id="hint">Kéo chuột để xoay · cuộn để phóng to · bấm vào linh kiện để xem chân nối · Thủ công: W A S D, giữ P để bơm, Space dừng khẩn</div>
+<div id="note">Mô phỏng minh hoạ. Logic rút gọn theo FIRE_CORE V5.28, cảm biến là mô hình gần đúng, không thay cho thử trên xe thật.</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+// ------------------------------------------------------------ cấu hình (theo robot_config.h V5.28)
+const CFG = {
+  sprayMin: 46, sprayMax: 60, aimX: -0.23, aimY: 0.03,
+  backPwm: 190, backMaxMs: 4000, backStallMs: 900, backMargin: 4,
+  patrolMode: 2, patrolAfter: 3000, patrolLook: 1200, patrolLeg: 2500, patrolBack: 400,
+  patrolStep: 40, patrolSpin: 360, patrolTurnMin: 60, patrolSeekMax: 420, patrolWall: 45, patrolPwm: 140,
+  approachPwm: 140, turnPwm: 150, pulseMs: 3000, hfov: 65,
+};
+const CAR = { track: 20, radius: 14, wheelR: 3.3 };
+const MOUNT = {
+  cam: { x: 13.6, y: 19, z: 5 },        // ống kính ESP32-CAM, góc trước bên phải (trên khung pan-tilt)
+  nozzle: { x: 16, y: 12, z: -2 },      // vòi cố định, lệch trái camera 7 cm
+  sonar: { x: 14.5, y: 6, z: 0 },
+  ir: [{ x: 15.2, y: 4.6, z: -6.6, a: -35 }, { x: 15.6, y: 8.6, z: 0, a: 0 }, { x: 15.2, y: 4.6, z: 6.6, a: 35 }],
+};
+const ROOM = { x0: -200, x1: 200, z0: -150, z1: 150, h: 55 };
+const OBST = [
+  { type: 'box', x: -20, z: -95, w: 50, d: 36, h: 35 },
+  { type: 'circle', x: 115, z: 90, r: 26, h: 13 },
+];
+const D2R = Math.PI / 180;
+
+// ------------------------------------------------------------ renderer, scene
+const app = document.getElementById('app');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+app.appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.setSize(innerWidth, innerHeight);
+Object.assign(labelRenderer.domElement.style, { position: 'absolute', inset: '0', pointerEvents: 'none' });
+app.appendChild(labelRenderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0c10);
+scene.fog = new THREE.Fog(0x0b0c10, 700, 1600);
+scene.add(new THREE.HemisphereLight(0xe8f0ff, 0x3b3026, 1.15));
+const sun = new THREE.DirectionalLight(0xfff1df, 2.1);
+sun.position.set(-160, 340, 200);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -230, right: 230, top: 190, bottom: -190, near: 10, far: 900 });
+sun.shadow.bias = -0.0004;
+scene.add(sun);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1, 4000);
+camera.position.set(-250, 220, 250);
+camera.layers.enable(1);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.minDistance = 25;
+controls.maxDistance = 1100;
+
+// ------------------------------------------------------------ helpers
+const M = (c, o = {}) => new THREE.MeshStandardMaterial({
+  color: c, roughness: o.r ?? 0.6, metalness: o.m ?? 0.05,
+  transparent: o.t !== undefined, opacity: o.t ?? 1, emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1,
+  depthWrite: o.t === undefined || o.t > 0.6,
+});
+function mesh(geo, mat, x, y, z, parent, shadow = true) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.castShadow = shadow; m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+const cyl = (r, h, s = 24, r2) => new THREE.CylinderGeometry(r2 ?? r, r, h, s);
+function canvasTex(w, h, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); t.anisotropy = 8; }
+  return t;
+}
+const radialTex = (stops) => canvasTex(64, 64, (g) => {
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  stops.forEach(([o, c]) => gr.addColorStop(o, c));
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+});
+const softTex = radialTex([[0, 'rgba(255,255,255,1)'], [0.45, 'rgba(255,255,255,.55)'], [1, 'rgba(255,255,255,0)']]);
+const glowTex = radialTex([[0, 'rgba(255,230,150,1)'], [0.25, 'rgba(255,140,40,.65)'], [1, 'rgba(255,80,20,0)']]);
+const greenGlow = radialTex([[0, 'rgba(160,255,160,1)'], [0.3, 'rgba(40,255,80,.55)'], [1, 'rgba(0,255,60,0)']]);
+
+// ------------------------------------------------------------ phòng thử
+const floorTex = canvasTex(256, 256, (g) => {
+  g.fillStyle = '#c9a57a'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 1600; i++) {
+    g.fillStyle = `rgba(${110 + Math.random() * 70 | 0},${80 + Math.random() * 45 | 0},${50 + Math.random() * 35 | 0},.09)`;
+    g.fillRect(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 7, 2 + Math.random() * 7);
+  }
+  g.strokeStyle = '#5d4a37'; g.lineWidth = 5; g.strokeRect(0, 0, 256, 256);
+}, [400 / 30, 300 / 30]);
+const floor = mesh(new THREE.PlaneGeometry(400, 300), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.85 }), 0, 0, 0, scene, false);
+floor.rotation.x = -Math.PI / 2;
+const outer = mesh(new THREE.PlaneGeometry(3000, 3000), M(0x111318, { r: 1 }), 0, -0.2, 0, scene, false);
+outer.rotation.x = -Math.PI / 2;
+const wallMat = M(0xd8d0c2, { r: 0.9 });
+const wallTopMat = M(0xff8a1f, { r: 0.5, e: 0xff6a10, ei: 0.35 });
+[[0, ROOM.z0 - 2, 404, 4], [0, ROOM.z1 + 2, 404, 4], [ROOM.x0 - 2, 0, 4, 300], [ROOM.x1 + 2, 0, 4, 300]].forEach(([x, z, w, d]) => {
+  mesh(box(w, ROOM.h, d), wallMat, x, ROOM.h / 2, z, scene);
+  mesh(box(w, 1.2, d + 0.4), wallTopMat, x, ROOM.h + 0.6, z, scene, false);
+});
+// thùng giấy
+const cardTex = canvasTex(128, 128, (g) => {
+  g.fillStyle = '#b98a55'; g.fillRect(0, 0, 128, 128);
+  g.fillStyle = 'rgba(80,50,20,.25)'; for (let i = 0; i < 9; i++) g.fillRect(0, i * 15, 128, 2);
+  g.fillStyle = '#2f7d3b'; g.fillRect(14, 70, 100, 34); g.fillStyle = '#e9f3e3'; g.font = 'bold 16px sans-serif'; g.fillText('KEEP DRY', 22, 93);
+});
+mesh(box(50, 35, 36), new THREE.MeshStandardMaterial({ map: cardTex, roughness: 0.9 }), -20, 17.5, -95, scene);
+// chậu nước màu xanh
+const basin = new THREE.Group(); basin.position.set(115, 0, 90); scene.add(basin);
+mesh(cyl(26, 13, 40, 30), M(0x2747b8, { r: 0.35 }), 0, 6.5, 0, basin);
+mesh(new THREE.CylinderGeometry(25, 25, 0.5, 40), M(0x6fa8ff, { r: 0.1, m: 0.1, t: 0.7 }), 0, 10, 0, basin, false);
+
+// ------------------------------------------------------------ xe
+const car = new THREE.Group(); scene.add(car);
+const devs = {}; const labels = [];
+const INFO = {
+  esp32: ['ESP32 DevKit V1 · bo chính', 'Chạy FIRE_CORE V5.28', 'Đọc cảm biến, ra quyết định mỗi 20 ms, điều khiển bánh, bơm, servo. Nhận kết quả nhận diện lửa từ app trên laptop qua Wi-Fi (UDP 4210, có khoá ghép đôi).'],
+  cam: ['ESP32-CAM AI Thinker · OV2640', 'Nguồn riêng XL4015 #2 · tụ 2200 µF + 104 sát camera', 'Gửi hình MJPEG qua Wi-Fi về laptop. App nhận diện lửa bằng YOLO + màu rồi gửi toạ độ (x, y) của lửa về bo chính. Góc nhìn ngang khoảng 65°.'],
+  pan: ['Servo quay ngang · đế khung pan-tilt', 'GPIO13', 'Servo đứng trong đế khung pan-tilt 2 trục bằng nhựa đen. Đang khoá (pan_enabled = 0): không có lửa thì xe xoay cả thân để nhìn quanh.'],
+  tilt: ['Servo nâng/hạ camera · khung pan-tilt', 'GPIO14', 'Servo nằm ngang giữa hai tay khung chữ U, trục quay ghế camera lên xuống. Loại quay liên tục, chỉ nghiêng camera. Vòi không gắn trên servo.'],
+  sonar: ['Siêu âm HC-SR04', 'TRIG GPIO32 · ECHO GPIO33 (chia áp 1k + 470 Ω / 2k)', 'Đo khoảng cách phía trước, chùm khoảng ±15°. Dùng để vào tầm phun 46–60 cm, lùi khi lửa quá gần và tránh tường khi tuần tra.'],
+  irL: ['Cảm biến lửa (nhiệt) trái · LM393', 'AO → GPIO39 (VN)', 'Mắt hồng ngoại đen ở đầu module, chếch sang trái 35°. ADC giảm khi thấy lửa, dưới 3000 tính là một phiếu hồng ngoại. Đèn đỏ D0 sáng khi thấy lửa.'],
+  irM: ['Cảm biến lửa (nhiệt) giữa · LM393', 'AO → GPIO36 (VP)', 'Nhìn thẳng phía trước, gắn trên siêu âm. Xác nhận lửa ở ngay trước mũi xe, giúp phân biệt lửa với vật chắn.'],
+  irR: ['Cảm biến lửa (nhiệt) phải · LM393', 'AO → GPIO34', 'Mắt hồng ngoại đen ở đầu module, chếch sang phải 35°. ADC giảm khi thấy lửa, dưới 3000 tính là một phiếu hồng ngoại.'],
+  mq2: ['Cảm biến khói MQ-2', 'AO → 10k → GPIO35 · GPIO35 → 10k + 2k → GND', 'Dựng đứng ở góc trước bên phải, đầu lưới hướng ra trước. Đọc theo mV, vượt nền 10 mV (có lọc trung vị) thì tính là một phiếu khói.'],
+  tb: ['Driver TB6612FNG', 'PWMA 18 · AIN1 21 · AIN2 22 · PWMB 19 · BIN1 23 · BIN2 25 · STBY 26', 'Kênh A: 2 motor bên trái, kênh B: 2 motor bên phải. VM 6 V lấy từ XL4016.'],
+  motors: ['4 motor TT + bánh', 'Qua TB6612FNG', 'Xe 4 bánh, lái kiểu xe tăng: hai bên quay ngược chiều để xoay tại chỗ. Không có encoder nên góc xoay chỉ là ước lượng.'],
+  pump: ['Bơm RS365', 'Qua module MOSFET · SIG GPIO17', 'Cấp 6 V từ XL4016. Chỉ bật khi xe đứng yên, lửa nằm ở tâm vòi và đúng tầm 46–60 cm.'],
+  mosfet: ['Module MOSFET bơm', 'SIG GPIO17 · kéo xuống 10k', 'Đóng cắt bơm. Có diode bảo vệ mắc song song bơm.'],
+  nozzle: ['Vòi phun cố định', 'Tâm vòi trên ảnh: x −0,23 · y +0,03', 'Gắn chết trên thân, lệch trái so với camera khoảng 7 cm. Xe xoay thân cho lửa nằm vào dấu cam "tâm vòi" rồi mới phun.'],
+  tank: ['Bình nước + ống dẫn', 'Bình → bơm → vòi', 'Ống mềm trong suốt. Mỗi lần mồi ống tối đa 6 giây.'],
+  bat: ['Pin 3S 18650 · 9–12,6 V', 'Cầu chì F1 → công tắc SW1', 'Cấp vào cả ba bộ hạ áp XL4016 và hai XL4015.'],
+  xl16: ['Mạch hạ áp XL4016 → 6,0 V', 'IN: pin 3S qua F1, SW1 · OUT → VM TB6612 + MOSFET bơm', 'Bo đỏ có tản nhiệt nhôm, màn LED báo 6.00 V. Nhánh công suất cho bơm và 4 motor.'],
+  xl15a: ['Mạch hạ áp XL4015 #1 → 5,0 V', 'OUT → J1 → VIN ESP32 · servo · cảm biến', 'Màn LED báo 5.00 V. Tháo J1 khi cắm USB vào ESP32. Không nối chung OUT+ với XL4015 #2.'],
+  xl15b: ['Mạch hạ áp XL4015 #2 → 5,0 V', 'OUT → chỉ ESP32-CAM', 'Màn LED báo 5.00 V. Nguồn riêng giúp camera đỡ sụt áp khi motor và bơm chạy.'],
+  buzzer: ['Còi MH-FMD', 'I/O → GPIO27 (LOW kêu)', 'Gắn ở góc trước bên trái tầng trên. Kêu theo cảnh báo của lõi.'],
+};
+const SHORT = { bat: 'Pin 3S', xl16: 'XL4016 6 V', xl15a: 'XL4015 #1 5 V', xl15b: 'XL4015 #2 5 V', esp32: 'ESP32 chính', cam: 'ESP32-CAM', tb: 'TB6612FNG', mosfet: 'MOSFET bơm',
+  irL: 'Lửa trái', irM: 'Lửa giữa', irR: 'Lửa phải', mq2: 'Khói MQ-2', sonar: 'HC-SR04', motors: '4 motor', pump: 'Bơm RS365', nozzle: 'Vòi phun', tank: 'Bình nước', tilt: 'Servo nghiêng', pan: 'Servo ngang', buzzer: 'Còi' };
+const GROUPS = [['Nguồn', ['bat', 'xl16', 'xl15a', 'xl15b']], ['Điều khiển', ['esp32', 'cam', 'tb', 'mosfet']], ['Cảm biến', ['irL', 'irM', 'irR', 'mq2', 'sonar']], ['Chấp hành', ['motors', 'pump', 'nozzle', 'tank', 'tilt', 'pan', 'buzzer']]];
+function dev(id, lx, ly, lz, parent = car) {
+  const g = new THREE.Group(); g.userData.dev = id; parent.add(g);
+  devs[id] = { group: g };
+  const el = document.createElement('div'); el.className = 'lbl'; el.textContent = SHORT[id];
+  el.addEventListener('pointerdown', (e) => { e.stopPropagation(); select(id); });
+  const o = new CSS2DObject(el); o.position.set(lx, ly, lz); o.visible = false; g.add(o);
+  labels.push(o); devs[id].label = el;
+  return g;
+}
+const acrylic = M(0xbfe3ff, { r: 0.08, t: 0.28 });
+const pcbBlue = M(0x1d4fb8, { r: 0.5 }), pcbBlack = M(0x15171c, { r: 0.5 }), pcbRed = M(0xb3262a, { r: 0.5 });
+const silver = M(0xc9cdd3, { r: 0.3, m: 0.8 }), black = M(0x111214, { r: 0.7 }), yellow = M(0xf2c230, { r: 0.55 });
+const servoBlue = M(0x2b6fe0, { r: 0.4 }), brass = M(0xc9a14a, { r: 0.35, m: 0.7 });
+// khung 2 tầng mica
+const chassis = new THREE.Group(); car.add(chassis);
+mesh(box(27, 0.35, 14), acrylic, 0, 5.6, 0, chassis);
+mesh(box(25, 0.35, 15), acrylic, -0.5, 11, 0, chassis);
+[[11, -6], [11, 6], [-11, -6], [-11, 6]].forEach(([x, z]) => mesh(cyl(0.35, 5.2, 8), brass, x, 8.3, z, chassis));
+// 4 bánh + motor
+const wheels = [];
+const gMot = dev('motors', -8.5, 8, -11);
+const tireMat = M(0x1b1b1d, { r: 0.95 }), hubMat = M(0xf2c230, { r: 0.5 });
+[[8.5, -10.6], [-8.5, -10.6], [8.5, 10.6], [-8.5, 10.6]].forEach(([x, z]) => {
+  const w = new THREE.Group(); w.position.set(x, CAR.wheelR, z); gMot.add(w);
+  const t = mesh(cyl(CAR.wheelR, 2.6, 28), tireMat, 0, 0, 0, w); t.rotation.x = Math.PI / 2;
+  const h = mesh(cyl(1.4, 2.7, 6), hubMat, 0, 0, 0, w); h.rotation.x = Math.PI / 2;
+  for (let k = 0; k < 8; k++) { const tr = mesh(box(0.6, 0.5, 2.7), tireMat, 0, 0, 0, w, false); const a = k / 8 * Math.PI * 2; tr.position.set(Math.cos(a) * 3.3, Math.sin(a) * 3.3, 0); tr.rotation.z = a; }
+  wheels.push(w);
+  mesh(box(6.4, 2.2, 2.2), yellow, x, 4.0, z * 0.68, gMot);
+});
+// ---- vật liệu linh kiện
+const copper = M(0xc8782e, { r: 0.35, m: 0.75 }), capMat = M(0x1d1f24, { r: 0.35, m: 0.3 }), potBlue = M(0x2459d6, { r: 0.4 });
+const termBlue = M(0x1f6fd1, { r: 0.5 }), termGreen = M(0x1f8a4c, { r: 0.5 }), irBlack = M(0x08080a, { r: 0.08, m: 0.3 });
+const greenLed = M(0x7dff8a, { e: 0x2bff55, ei: 2.4 });
+const glow = (x, y, z, parent, s = 4) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: greenGlow, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.9 })); sp.position.set(x, y, z); sp.scale.set(s, s, 1); parent.add(sp); return sp; };
+const DECK2 = 11.18; // mặt tầng trên
+// ---- tầng dưới: pin 3S + driver TB6612FNG
+const gBat = dev('bat', -4, 8.6, 0);
+mesh(box(7.6, 2.0, 6.4), pcbBlack, -4, 6.8, 0, gBat);
+[-2, 0, 2].forEach((z) => { const c = mesh(cyl(0.9, 6.6, 16), M(0x2f8f5a, { r: 0.4 }), -4, 7.9, z, gBat); c.rotation.z = Math.PI / 2; });
+const gTb = dev('tb', 5, 7.6, 2.6);
+mesh(box(2.2, 0.5, 2.2), black, 5, 6.03, 2.6, gTb);
+mesh(box(2.2, 0.16, 2.2), M(0x8a1f6e, { r: 0.5 }), 5, 6.36, 2.6, gTb);
+mesh(box(0.7, 0.18, 0.8), black, 5, 6.53, 2.6, gTb);
+// ---- tầng trên: 3 mạch hạ áp có màn LED đỏ
+const dispTex = (txt) => canvasTex(128, 48, (g) => { g.fillStyle = '#1a0303'; g.fillRect(0, 0, 128, 48); g.fillStyle = '#ff2d1f'; g.shadowColor = '#ff2d1f'; g.shadowBlur = 10; g.font = 'bold 40px Consolas, monospace'; g.textBaseline = 'middle'; g.fillText(txt, 10, 26); });
+function buck(id, x, z, o) {
+  const g = dev(id, ...o.lbl);
+  const W = o.w, D = o.d, py = DECK2 + 0.68;
+  [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([a, b]) => mesh(cyl(0.18, 0.6, 6), brass, x + a * (W / 2 - 0.35), DECK2 + 0.3, z + b * (D / 2 - 0.35), g, false));
+  mesh(box(W, 0.16, D), o.pcb, x, DECK2 + 0.6, z, g);
+  [-1, 1].forEach((s) => mesh(box(0.8, 0.9, 1.6), o.term, x + s * (W / 2 - 0.5), py + 0.45, z + D * 0.18, g));
+  const tor = mesh(new THREE.TorusGeometry(0.72, 0.3, 10, 24), copper, x - W * 0.16, py + 0.32, z - D * 0.2, g); tor.rotation.x = Math.PI / 2;
+  [[0.1, -0.22], [-0.26, 0.27]].forEach(([fx, fz]) => { mesh(cyl(0.42, 1.0, 14), capMat, x + W * fx, py + 0.5, z + D * fz, g); mesh(cyl(0.42, 0.04, 14), silver, x + W * fx, py + 1.02, z + D * fz, g, false); });
+  const [px, pz] = o.heat ? [-0.4, -0.3] : [0.3, -0.3];
+  mesh(box(0.95, 0.5, 0.9), potBlue, x + W * px, py + 0.25, z + D * pz, g);
+  mesh(cyl(0.18, 0.08, 10), brass, x + W * px, py + 0.54, z + D * pz, g, false);
+  mesh(box(0.6, 0.18, 0.5), black, x + W * 0.05, py + 0.09, z - D * 0.36, g, false);
+  mesh(box(2.4, 0.5, 1.0), black, x + W * 0.1, py + 0.25, z + D * 0.22, g);
+  const tex = dispTex(o.v);
+  const pl = mesh(new THREE.PlaneGeometry(2.3, 0.9), new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.95 }), x + W * 0.1, py + 0.51, z + D * 0.22, g, false);
+  pl.rotation.x = -Math.PI / 2;
+  if (o.heat) { // XL4016: tản nhiệt nhôm đen
+    const hx = x + W * 0.3, hz = z - D * 0.2;
+    mesh(box(1.9, 0.4, 1.7), M(0x1c1d21, { r: 0.35, m: 0.7 }), hx, py + 0.2, hz, g);
+    for (let i = 0; i < 6; i++) mesh(box(1.9, 1.5, 0.14), M(0x1c1d21, { r: 0.35, m: 0.7 }), hx, py + 1.1, hz - 0.75 + i * 0.3, g);
+  }
+}
+buck('xl16', -2.9, -3.3, { w: 6.6, d: 4.2, pcb: pcbRed, term: termBlue, v: '6.00', heat: true, lbl: [-2.9, 15.6, -5.6] });
+buck('xl15a', 4.8, -3.3, { w: 6.2, d: 3.6, pcb: pcbBlue, term: termGreen, v: '5.00', lbl: [4.8, 15, -5.4] });
+buck('xl15b', 4.8, 1.6, { w: 6.2, d: 3.6, pcb: pcbBlue, term: termGreen, v: '5.00', lbl: [4.8, 14.6, 2.8] });
+// ESP32 DevKit (bo chính) + module MOSFET bơm
+const gEsp = dev('esp32', -2.6, 14.4, 2.4);
+mesh(box(5.2, 0.7, 2.6), black, -2.6, DECK2 + 0.35, 2.4, gEsp);
+mesh(box(5.2, 0.16, 2.8), M(0x1b2a4a, { r: 0.5 }), -2.6, DECK2 + 0.78, 2.4, gEsp);
+mesh(box(1.8, 0.3, 1.7), silver, -1.0, DECK2 + 1.0, 2.4, gEsp);
+mesh(box(0.7, 0.18, 1.7), M(0x101010), 0.2, DECK2 + 0.92, 2.4, gEsp);
+mesh(box(0.8, 0.35, 0.7), silver, -5.0, DECK2 + 1.0, 2.4, gEsp);
+const gMos = dev('mosfet', -2.6, 13.6, 6.4);
+mesh(box(2.6, 0.16, 1.8), pcbBlue, -2.6, DECK2 + 0.3, 5.6, gMos);
+mesh(box(0.9, 1.1, 0.4), black, -2.6, DECK2 + 0.9, 5.6, gMos);
+mesh(box(0.7, 0.8, 1.2), termBlue, -3.6, DECK2 + 0.7, 5.6, gMos);
+// còi MH-FMD (góc trước bên trái, như ảnh xe thật)
+const gBz = dev('buzzer', 10.4, 13.6, -7.2);
+mesh(box(2.6, 0.16, 1.4), pcbBlue, 10.4, DECK2 + 0.25, -5.7, gBz);
+mesh(cyl(0.6, 0.95, 18), black, 10.8, DECK2 + 0.8, -5.7, gBz);
+// bơm + bình + ống
+const gPump = dev('pump', -10.4, 16.2, -5.6);
+const pm = mesh(cyl(1.8, 3.6, 20), silver, -10.4, 13.0, -4, gPump); pm.rotation.z = Math.PI / 2;
+const ph = mesh(cyl(2.0, 1.6, 20), black, -7.8, 13.0, -4, gPump); ph.rotation.z = Math.PI / 2;
+const gTank = dev('tank', -11, 28.6, 3.8);
+mesh(cyl(3.3, 15, 28), M(0xdff3ff, { r: 0.05, t: 0.25 }), -11, 18.8, 3.8, gTank);
+const water = mesh(cyl(3.0, 10, 28), M(0x4fa3ff, { r: 0.05, t: 0.45 }), -11, 16.4, 3.8, gTank, false);
+mesh(cyl(1.6, 1.4, 20), black, -11, 27, 3.8, gTank);
+const tubeMat = M(0xe8f7ff, { r: 0.1, t: 0.45 });
+const tube = new THREE.CatmullRomCurve3([[-11, 11.4, 3.8], [-12.8, 12, 0], [-12.6, 13, -4], [-7, 13, -4], [-5.6, 14.2, -6.6], [1, 14.6, -7.1], [7.5, 14.2, -7.0], [11, 13.2, -3.6], [12.8, 12.1, -2]].map((p) => new THREE.Vector3(...p)));
+mesh(new THREE.TubeGeometry(tube, 70, 0.45, 8), tubeMat, 0, 0, 0, gTank, false);
+// vòi cố định (đầu xanh như xe thật)
+const gNoz = dev('nozzle', 17, 13.8, -2);
+mesh(box(1.6, 0.9, 1.4), M(0x2a2c31, { r: 0.5 }), 11.9, DECK2 + 0.45, -2, gNoz);
+const nb = mesh(cyl(0.55, 3.5, 12), M(0xdfe6ee, { r: 0.3 }), 14.3, 12, -2, gNoz); nb.rotation.z = -Math.PI / 2 + 12 * D2R;
+const nt = mesh(new THREE.SphereGeometry(1.1, 16, 12), M(0x5b4dff, { r: 0.3, e: 0x2a1f9a, ei: 0.25 }), 15.9, 12.35, -2, gNoz); nt.scale.set(1.5, 1, 1);
+const nozzleTip = new THREE.Object3D(); nozzleTip.position.set(MOUNT.nozzle.x, MOUNT.nozzle.y, MOUNT.nozzle.z); car.add(nozzleTip);
+// tháp camera: bộ khung pan-tilt 2 trục nhựa đen + 2 servo xanh trong + ESP32-CAM
+const bracketMat = M(0x141518, { r: 0.55 });
+const sgBlue = M(0x2f62e0, { r: 0.2, m: 0.05, t: 0.82 });
+const hornMat = M(0xf2f2f2, { r: 0.5 });
+function sg90(parent, x, y, z, axis) { // thân SG90: dài 2,22 · rộng 1,18 · cao 2,27 (trục ra ở mặt "cao")
+  const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
+  mesh(box(2.22, 2.27, 1.18), sgBlue, 0, 0, 0, g);
+  mesh(box(3.2, 0.25, 1.18), sgBlue, 0, 0.55, 0, g);
+  mesh(cyl(0.6, 0.45, 18), sgBlue, -0.5, 1.35, 0, g);
+  mesh(cyl(0.2, 0.35, 10), M(0xe8e8e8), -0.5, 1.7, 0, g, false);
+  if (axis === 'z') g.rotation.x = Math.PI / 2; // nằm ngang, trục quay hướng sang phải
+  return g;
+}
+function sidePlate(parent, x, y, z) { // tấm bên hình thang có lỗ tam giác như khung thật
+  const s = new THREE.Shape(); s.moveTo(-1.8, 0); s.lineTo(1.8, 0); s.lineTo(0.95, 2.9); s.lineTo(-0.95, 2.9); s.closePath();
+  const h = new THREE.Path(); h.moveTo(-1.05, 0.45); h.lineTo(0.95, 0.45); h.lineTo(-0.15, 2.25); h.closePath(); s.holes.push(h);
+  return mesh(new THREE.ExtrudeGeometry(s, { depth: 0.25, bevelEnabled: false }), bracketMat, x, y, z, parent);
+}
+const PT = { x: 10, z: 5 };
+const gPan = dev('pan', PT.x - 1.6, 13.4, PT.z + 3);
+mesh(box(3.9, 0.3, 3.9), bracketMat, PT.x, DECK2 + 0.15, PT.z, gPan);
+mesh(cyl(1.6, 0.3, 28), bracketMat, PT.x, DECK2 + 0.45, PT.z, gPan);
+sidePlate(gPan, PT.x, DECK2 + 0.3, PT.z + 1.3); sidePlate(gPan, PT.x, DECK2 + 0.3, PT.z - 1.55);
+const panServo = sg90(gPan, PT.x, DECK2 + 1.75, PT.z, 'y'); panServo.rotation.y = Math.PI / 2;
+// phần quay theo servo ngang
+const panG = new THREE.Group(); panG.position.set(PT.x, 14.9, PT.z); car.add(panG);
+const gTilt = dev('tilt', 0, 3.6, 2.9, panG);
+mesh(box(2.6, 0.25, 3.7), bracketMat, 0, 0.12, 0, gTilt);
+[-1, 1].forEach((s) => mesh(box(2.0, 3.0, 0.25), bracketMat, 0.1, 1.6, s * 1.72, gTilt));
+sg90(gTilt, -0.2, 2.2, -0.1, 'z');
+const tHorn = mesh(cyl(0.48, 0.18, 18), hornMat, 0.3, 2.4, 1.96, gTilt); tHorn.rotation.x = Math.PI / 2;
+// ghế camera quay theo servo nghiêng (chúc xuống 15°)
+const tiltG = new THREE.Group(); tiltG.position.set(0.3, 2.4, 0); tiltG.rotation.z = -15 * D2R; panG.add(tiltG);
+const gCam = dev('cam', 1.9, 4.4, 0, tiltG);
+[-1, 1].forEach((s) => mesh(box(1.5, 0.8, 0.22), bracketMat, 0.5, 0, s * 2.1, gCam));
+mesh(box(0.28, 3.6, 4.4), bracketMat, 1.3, 1.4, 0, gCam);
+[-1, 1].forEach((s) => mesh(box(0.6, 3.6, 0.3), bracketMat, 1.7, 1.4, s * 1.5, gCam));
+mesh(box(0.16, 4.0, 2.7), M(0x101215, { r: 0.45 }), 1.75, 1.4, 0, gCam);
+mesh(box(0.35, 0.85, 0.85), black, 1.98, 2.5, 0, gCam);
+const lens = mesh(cyl(0.42, 0.7, 18), black, 2.35, 2.5, 0, gCam); lens.rotation.z = Math.PI / 2;
+mesh(cyl(0.26, 0.05, 14), M(0x2a6cff, { r: 0.05, m: 0.6, e: 0x103080, ei: 0.4 }), 2.71, 2.5, 0, gCam, false).rotation.z = Math.PI / 2;
+mesh(box(0.12, 0.35, 0.35), M(0xfff6d0, { e: 0xfff0b0, ei: 0.3 }), 1.86, 1.35, 0.85, gCam, false);
+mesh(box(0.2, 1.1, 1.3), silver, 1.88, 0.05, 0, gCam, false);
+const carCam = new THREE.PerspectiveCamera(2 * Math.atan(Math.tan(CFG.hfov / 2 * D2R) * 3 / 4) / D2R, 4 / 3, 1.5, 3000);
+carCam.position.set(2.75, 2.5, 0); carCam.rotation.set(0, -Math.PI / 2, 0);
+tiltG.add(carCam);
+// dây servo cam–đỏ–nâu
+[[[PT.x - 1.2, 12.2, PT.z - 0.5], [PT.x - 3, 12.6, PT.z - 0.8], [PT.x - 5, 11.5, PT.z - 1.2]], [[PT.x - 0.6, 16.4, PT.z - 1.4], [PT.x - 2.6, 15.2, PT.z - 2.2], [PT.x - 4.5, 11.6, PT.z - 1.8]]].forEach((pts) => {
+  [0xe86a1a, 0xd9262b, 0x6b3a1e].forEach((c, k) => {
+    const cv = new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z + (k - 1) * 0.22)));
+    mesh(new THREE.TubeGeometry(cv, 20, 0.1, 5), M(c, { r: 0.5 }), 0, 0, 0, chassis, false);
+  });
+});
+// cảm biến khói MQ-2: dựng đứng ở mép trước bên phải, đầu lưới hướng ra trước
+const gMq = dev('mq2', 14.6, 11, 6.6);
+mesh(box(0.6, 0.4, 2.4), M(0xbfe3ff, { r: 0.1, t: 0.5 }), 12.6, 6.0, 5.2, gMq);
+mesh(box(0.16, 2.3, 3.2), pcbBlue, 13.05, 8.6, 5.2, gMq);
+const mqBase = mesh(cyl(1.05, 0.35, 20), M(0x2b2b2b, { r: 0.6 }), 13.3, 8.6, 5.2, gMq); mqBase.rotation.z = Math.PI / 2;
+const mqCan = mesh(cyl(0.95, 1.4, 20), M(0xb9bec6, { r: 0.55, m: 0.7 }), 14.15, 8.6, 5.2, gMq); mqCan.rotation.z = Math.PI / 2;
+const mqTop = mesh(cyl(0.6, 0.05, 16), M(0x6d727a, { r: 0.7, m: 0.5 }), 14.87, 8.6, 5.2, gMq); mqTop.rotation.z = Math.PI / 2;
+mesh(box(0.35, 0.5, 0.5), potBlue, 12.9, 9.4, 6.4, gMq);
+// siêu âm HC-SR04
+const gSon = dev('sonar', 16.4, 4.6, 0);
+mesh(box(0.25, 2.1, 4.5), pcbBlue, 14.1, 6.4, 0, gSon);
+[-1.3, 1.3].forEach((z) => { const e = mesh(cyl(0.8, 1.3, 20), silver, 14.8, 6.4, z, gSon); e.rotation.z = Math.PI / 2; mesh(cyl(0.6, 0.05, 16), M(0x333333), 15.46, 6.4, z, gSon).rotation.z = Math.PI / 2; });
+// 3 cảm biến lửa LM393: mắt hồng ngoại đen ở đầu, đèn xanh nguồn, đèn D0 sáng khi thấy lửa
+const irD0 = [];
+['irL', 'irM', 'irR'].forEach((id, i) => {
+  const m = MOUNT.ir[i];
+  const g = dev(id, ...[[16, 3.6, -8.4], [16.4, 10.2, 0], [16, 3.6, 8.4]][i]);
+  const s = new THREE.Group(); s.position.set(m.x, m.y, m.z); s.rotation.y = -m.a * D2R; g.add(s);
+  mesh(box(3.2, 0.16, 1.4), pcbBlue, -1.75, 0, 0, s);
+  const body = mesh(cyl(0.26, 0.6, 12), irBlack, -0.05, 0.3, 0, s); body.rotation.z = Math.PI / 2;
+  mesh(new THREE.SphereGeometry(0.26, 12, 8), irBlack, 0.25, 0.3, 0, s);
+  mesh(box(0.9, 0.55, 0.85), potBlue, -1.45, 0.35, 0.05, s);
+  mesh(cyl(0.17, 0.08, 10), brass, -1.45, 0.66, 0.05, s, false);
+  mesh(box(0.5, 0.15, 0.45), black, -2.45, 0.15, 0.3, s, false);
+  mesh(box(0.25, 0.25, 0.9), black, -3.2, 0.2, 0, s, false);
+  mesh(new THREE.SphereGeometry(0.13, 10, 8), greenLed, -2.55, 0.16, -0.45, s, false);
+  glow(-2.55, 0.2, -0.45, s, 4);
+  const d0 = mesh(new THREE.SphereGeometry(0.13, 10, 8), M(0x401010, { e: 0xff3020, ei: 0 }), -2.0, 0.16, -0.45, s, false);
+  irD0.push(d0);
+});
+// dây màu cho giống xe thật
+const wireCols = [0xd9262b, 0xe56b1f, 0xd9262b, 0xe0a326, 0x3b7be0, 0xd9262b, 0xe56b1f];
+[[[-0.3, 12.4, -2.4], [1.2, 14.6, -1.4], [1.9, 12.4, -2.6]], [[7.6, 12.4, -2.6], [8.6, 15, -0.4], [7.6, 12.4, 2.4]], [[7.6, 12.4, 2.6], [9.4, 15.5, 3.2], [11.6, 17.4, 3.0]],
+ [[1.9, 12.4, -3.6], [-0.4, 15, -0.6], [-0.4, 12.4, 1.8]], [[-1.4, 12.2, 3.4], [-2, 14, 4.6], [-2.6, 12.2, 5.2]], [[-3.6, 12.4, 5.8], [-6.4, 15, 2], [-7.4, 13.4, -2.4]], [[-1.6, 12.2, 1.2], [4, 16.5, -1], [10.2, 12.4, -5.4]]].forEach((pts, i) => {
+  const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+  mesh(new THREE.TubeGeometry(c, 24, 0.16, 6), M(wireCols[i], { r: 0.5 }), 0, 0, 0, chassis, false);
+});
+
+// ------------------------------------------------------------ vùng cảm biến (lớp 1: camera trên xe không thấy)
+const viz = new THREE.Group(); car.add(viz);
+function sector(r, half, color, opacity, centerRight = 0) {
+  const g = new THREE.CircleGeometry(r, 32, (-centerRight - half) * D2R, 2 * half * D2R); g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }));
+  m.layers.set(1); viz.add(m); return m;
+}
+const sonarFan = sector(1, 15, 0x5aa2ff, 0.22); sonarFan.position.set(MOUNT.sonar.x, 0.5, 0);
+const camFan = sector(160, CFG.hfov / 2, 0xff8a1f, 0.07); camFan.position.set(MOUNT.cam.x, 0.35, MOUNT.cam.z);
+const irFans = MOUNT.ir.map((m) => { const s = sector(60, 30, 0xff3b30, 0.05, m.a); s.position.set(m.x, 0.42, m.z); return s; });
+
+// ------------------------------------------------------------ lửa, hạt nước, khói
+const fire = { x: 100, z: -30, strength: 0, active: false, age: 0 };
+const fireG = new THREE.Group(); scene.add(fireG);
+mesh(cyl(2.2, 9, 20), M(0xf3efe6, { r: 0.6 }), 0, 4.5, 0, fireG);
+mesh(cyl(3.2, 0.8, 20), M(0x8a8f96, { r: 0.4, m: 0.6 }), 0, 0.4, 0, fireG);
+const flameOuter = mesh(new THREE.ConeGeometry(2.4, 9, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 13.5, 0, fireG, false);
+const flameInner = mesh(new THREE.ConeGeometry(1.3, 5.5, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe28a, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 12, 0, fireG, false);
+const flameGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+flameGlow.position.set(0, 13, 0); fireG.add(flameGlow);
+const fireLight = new THREE.PointLight(0xff8a3a, 0, 260, 1.4); fireLight.position.set(0, 16, 0); fireG.add(fireLight);
+const fireRing = new THREE.Mesh(new THREE.RingGeometry(5, 6.2, 40), new THREE.MeshBasicMaterial({ color: 0xff8a1f, transparent: true, opacity: 0.5, depthWrite: false }));
+fireRing.rotation.x = -Math.PI / 2; fireRing.position.y = 0.3; fireRing.layers.set(1); fireG.add(fireRing);
+
+const VS = `attribute float a; attribute float s; attribute vec3 c; varying float va; varying vec3 vc; uniform float uScale;
+void main(){ va=a; vc=c; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize = s*uScale/max(1.0,-mv.z); gl_Position=projectionMatrix*mv; }`;
+const FS = `uniform sampler2D map; varying float va; varying vec3 vc;
+void main(){ vec4 t=texture2D(map, gl_PointCoord); if(va*t.a<0.01) discard; gl_FragColor=vec4(vc, t.a*va); }`;
+class PS {
+  constructor(n, blending = THREE.NormalBlending) {
+    Object.assign(this, { n, next: 0, pos: new Float32Array(n * 3), a: new Float32Array(n), s: new Float32Array(n), c: new Float32Array(n * 3), v: new Float32Array(n * 3), life: new Float32Array(n), max: new Float32Array(n), size0: new Float32Array(n) });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+    g.setAttribute('a', new THREE.BufferAttribute(this.a, 1));
+    g.setAttribute('s', new THREE.BufferAttribute(this.s, 1));
+    g.setAttribute('c', new THREE.BufferAttribute(this.c, 3));
+    this.geo = g;
+    this.mat = new THREE.ShaderMaterial({ uniforms: { map: { value: softTex }, uScale: { value: 500 } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending });
+    this.points = new THREE.Points(g, this.mat); this.points.frustumCulled = false; scene.add(this.points);
+  }
+  spawn(x, y, z, vx, vy, vz, life, size, r, g, b) {
+    const i = this.next; this.next = (i + 1) % this.n; const k = i * 3;
+    this.pos[k] = x; this.pos[k + 1] = y; this.pos[k + 2] = z; this.v[k] = vx; this.v[k + 1] = vy; this.v[k + 2] = vz;
+    this.c[k] = r; this.c[k + 1] = g; this.c[k + 2] = b; this.life[i] = life; this.max[i] = life; this.s[i] = size; this.size0[i] = size; this.a[i] = 1;
+  }
+  kill(i) { this.life[i] = 0; this.a[i] = 0; }
+  flag() { for (const k of ['position', 'a', 's', 'c']) this.geo.attributes[k].needsUpdate = true; }
+}
+const waterPS = new PS(900);
+const smokePS = new PS(320);
+
+// ------------------------------------------------------------ hình học 2D cho cảm biến và va chạm
+function ray2D(ox, oz, dx, dz, minH = 0, withFire = true) {
+  let t = Infinity;
+  if (dx > 1e-9) t = Math.min(t, (ROOM.x1 - ox) / dx); else if (dx < -1e-9) t = Math.min(t, (ROOM.x0 - ox) / dx);
+  if (dz > 1e-9) t = Math.min(t, (ROOM.z1 - oz) / dz); else if (dz < -1e-9) t = Math.min(t, (ROOM.z0 - oz) / dz);
+  const shapes = withFire && fire.active ? [...OBST, { type: 'circle', x: fire.x, z: fire.z, r: 2.4, h: 9 }] : OBST;
+  for (const o of shapes) {
+    if (o.h < minH) continue;
+    if (o.type === 'box') {
+      const x0 = o.x - o.w / 2, x1 = o.x + o.w / 2, z0 = o.z - o.d / 2, z1 = o.z + o.d / 2;
+      let tmin = -Infinity, tmax = Infinity;
+      for (const [p, d, a, b] of [[ox, dx, x0, x1], [oz, dz, z0, z1]]) {
+        if (Math.abs(d) < 1e-9) { if (p < a || p > b) { tmin = Infinity; } continue; }
+        let t1 = (a - p) / d, t2 = (b - p) / d; if (t1 > t2) [t1, t2] = [t2, t1];
+        tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2);
+      }
+      if (tmin <= tmax && tmin > 0) t = Math.min(t, tmin);
+    } else {
+      const fx = ox - o.x, fz = oz - o.z; const b = fx * dx + fz * dz; const c = fx * fx + fz * fz - o.r * o.r;
+      const disc = b * b - c; if (disc >= 0) { const tt = -b - Math.sqrt(disc); if (tt > 0) t = Math.min(t, tt); }
+    }
+  }
+  return t;
+}
+function collides(x, z) {
+  const r = CAR.radius;
+  if (x - r < ROOM.x0 || x + r > ROOM.x1 || z - r < ROOM.z0 || z + r > ROOM.z1) return true;
+  for (const o of OBST) {
+    if (o.type === 'box') {
+      const cx = Math.max(o.x - o.w / 2, Math.min(x, o.x + o.w / 2)), cz = Math.max(o.z - o.d / 2, Math.min(z, o.z + o.d / 2));
+      if ((x - cx) ** 2 + (z - cz) ** 2 < r * r) return true;
+    } else if ((x - o.x) ** 2 + (z - o.z) ** 2 < (r + o.r) ** 2) return true;
+  }
+  if (fire.active && (x - fire.x) ** 2 + (z - fire.z) ** 2 < (r + 2.4) ** 2) return true;
+  return false;
+}
+function toWorld(lx, lz) { const c = Math.cos(R.th), s = Math.sin(R.th); return [R.x + lx * c + lz * s, R.z - lx * s + lz * c]; }
+function dirWorld(rightDeg) { const A = R.th - rightDeg * D2R; return [Math.cos(A), -Math.sin(A)]; }
+function bearing(vx, vz) { const c = Math.cos(R.th), s = Math.sin(R.th); return Math.atan2(vx * s + vz * c, vx * c - vz * s) / D2R; }
+const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+
+// ------------------------------------------------------------ trạng thái robot và cảm biến
+const R = { x: 0, z: 0, th: 0, vL: 0, vR: 0, pwmL: 0, pwmR: 0, pump: false, pumpOnT: 0, mode: 'AUTO', state: 'IDLE', reason: '', tState: 0,
+  lastEvidence: 0, sub: {}, backUsed: 0, estop: false, stalled: 0, wheelRot: 0, episodes: 0, patrol: null };
+const S = { sonar: null, ir: [4095, 4095, 4095], mq: 97, smokeRes: 0,
+  cam: { raw: false, seen: false, x: 0, y: 0, top: 0, bot: 0, visT: 0, lostT: 0, lastSeen: -1e9 }, votes: { cam: false, ir: false, smoke: false } };
+let T = 0; const logLines = [];
+const pv = new THREE.Vector3();
+
+function sense(dt) {
+  // HC-SR04: 7 tia trong ±15°, bỏ vật thấp hơn 3 cm
+  const [sx, sz] = toWorld(MOUNT.sonar.x, MOUNT.sonar.z);
+  let d = Infinity;
+  for (let k = -3; k <= 3; k++) { const [dx, dz] = dirWorld(k * 5); d = Math.min(d, ray2D(sx, sz, dx, dz, 3)); }
+  S.sonar = d > 400 ? null : Math.max(2, d + gauss() * 0.4);
+  // camera
+  const cam = S.cam; let raw = false;
+  if (fire.active && fire.strength > 0.06) {
+    car.updateMatrixWorld(true);
+    pv.set(fire.x, 13, fire.z).applyMatrix4(carCam.matrixWorldInverse);
+    if (pv.z < -5) {
+      pv.set(fire.x, 13, fire.z).project(carCam);
+      const [cx, cz] = toWorld(MOUNT.cam.x, MOUNT.cam.z);
+      const dist = Math.hypot(fire.x - cx, fire.z - cz);
+      const occ = ray2D(cx, cz, (fire.x - cx) / dist, (fire.z - cz) / dist, 14, false) < dist - 4;
+      if (Math.abs(pv.x) < 0.98 && Math.abs(pv.y) < 0.98 && dist < 420 && !occ) {
+        raw = true; cam.x = pv.x + gauss() * 0.008; cam.y = pv.y + gauss() * 0.008;
+        pv.set(fire.x, 18 + 2 * fire.strength, fire.z).project(carCam); cam.top = pv.y;
+        pv.set(fire.x, 8.5, fire.z).project(carCam); cam.bot = pv.y;
+        cam.dist = dist;
+      }
+    }
+  }
+  cam.raw = raw;
+  if (raw) { cam.visT += dt; cam.lostT = 0; cam.lastSeen = T; if (cam.visT > 0.35) cam.seen = true; }
+  else { cam.lostT += dt; cam.visT = 0; if (cam.lostT > 0.3) cam.seen = false; }
+  // 3 mắt lửa
+  MOUNT.ir.forEach((m, i) => {
+    let adc = 4095;
+    if (fire.active && fire.strength > 0.03) {
+      const [ix, iz] = toWorld(m.x, m.z); const vx = fire.x - ix, vz = fire.z - iz; const dd = Math.hypot(vx, vz);
+      const off = bearing(vx, vz) - m.a;
+      if (Math.abs(off) < 30 && dd < 100 && ray2D(ix, iz, vx / dd, vz / dd, 9, false) > dd - 3) {
+        adc = 4095 - 4000 * fire.strength * Math.pow(1 - dd / 100, 1.2) * (1 - Math.abs(off) / 45);
+      }
+    }
+    S.ir[i] = Math.round(Math.max(60, Math.min(4095, adc + (adc < 4095 ? gauss() * 40 : 0))));
+  });
+  // MQ-2
+  // khói tích dần trong phòng (+ phần đậm hơn khi ở gần lửa)
+  let near = S.smokeRes;
+  if (fire.active && fire.strength > 0) near += fire.strength * (0.45 * Math.min(1, fire.age / 9) + 0.8 * Math.exp(-Math.hypot(fire.x - R.x, fire.z - R.z) / 70));
+  S.mq = 97 + 30 * near + gauss() * 0.6;
+  S.votes.cam = cam.seen; S.votes.ir = Math.min(...S.ir) < 3000; S.votes.smoke = S.mq > 107;
+}
+
+// ------------------------------------------------------------ lõi rút gọn theo FIRE_CORE V5.28
+const NAMES = {
+  IDLE: ['Đang theo dõi', 'Xe chờ dấu hiệu từ camera hoặc cảm biến.', '#9aa3b2'],
+  PATROL: ['Đang tuần tra', '', '#5aa2ff'],
+  SUSPECT: ['Tạm dừng để xác nhận', 'Mới có một nguồn báo lửa. Xe đứng yên chờ thêm bằng chứng.', '#ffc53d'],
+  ALIGN: ['Đang căn thân xe', 'Xoay cả thân cho lửa nằm vào dấu cam "tâm vòi" (x −0,23).', '#ff8a1f'],
+  APPROACH: ['Đang tiến tới lửa', 'Vừa tiến vừa chỉnh hướng tới khi siêu âm báo trong 60 cm.', '#ff8a1f'],
+  AIM: ['Đang ngắm', 'Xe đứng yên, kiểm tra tầm 46–60 cm và tâm vòi trước khi phun.', '#ff8a1f'],
+  BACKOFF: ['Lửa quá gần · đang lùi', 'Lùi liền một mạch PWM 190 tới khi siêu âm báo đủ tầm (≥ 50 cm).', '#ffc53d'],
+  SPRAY: ['Đang phun nước', 'Bơm bật. Mỗi nhịp tối đa 3 giây rồi đánh giá lại.', '#5aa2ff'],
+  REST: ['Nghỉ giữa hai nhịp phun', 'Bơm tắt. Ảnh phải xác nhận hết lửa 3 giây mới kết thúc lượt.', '#5aa2ff'],
+  WAIT_CLEARANCE: ['Chờ khoảng hở phía trước', 'Siêu âm báo vật chắn không phải lửa. Xe đứng yên chờ lối trống.', '#ffc53d'],
+  NEED_OPERATOR: ['Cần người điều khiển', '', '#ff4d4f'],
+  MANUAL: ['Thủ công', 'W/S tiến lùi, A/D xoay, giữ P để bơm. Space để dừng khẩn.', '#9aa3b2'],
+  ESTOP: ['DỪNG KHẨN', 'Đã cắt bánh và bơm. Bấm lại nút để mở khoá.', '#ff4d4f'],
+};
+function setState(s, reason) {
+  if (R.state === s) return;
+  logLines.unshift(`<span>${fmtT(T)}</span> ${R.state} → <b>${s}</b> (${reason})`);
+  if (logLines.length > 9) logLines.pop();
+  R.state = s; R.reason = reason; R.tState = T; R.sub = {};
+  if (s === 'NEED_OPERATOR') R.sub.why = reason;
+}
+const fmtT = (ms) => { const s = Math.floor(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+function startBackoff(reason) { setState('BACKOFF', reason); R.sub.best = S.sonar ?? 0; R.sub.prog = T; }
+function decideRange(reason) {
+  const d = S.sonar;
+  if (d !== null && d < CFG.sprayMin) { if (R.backUsed < CFG.backMaxMs) startBackoff('TOO_NEAR'); else setState('NEED_OPERATOR', 'BACKOFF_BUDGET'); }
+  else if (d !== null && d <= CFG.sprayMax) setState('AIM', 'IN_RANGE');
+  else setState('APPROACH', reason);
+}
+function startPatrol() { setState('PATROL', 'PATROL_SPIN'); R.patrol = { phase: 'LOOK', t: T, spun: 0, mode: 'SPIN', legs: 0, dir: 1, backs: 0, turned: 0, th0: R.th }; }
+
+function autoStep(dt) {
+  const v = S.votes; const nv = (v.cam ? 1 : 0) + (v.ir ? 1 : 0) + (v.smoke ? 1 : 0);
+  if (nv > 0) R.lastEvidence = T;
+  const cam = S.cam; const err = cam.seen ? cam.x - CFG.aimX : 0; const son = S.sonar; const el = T - R.tState;
+  let L = 0, Rr = 0, pump = false;
+  const lostCam = () => !cam.seen && T - cam.lastSeen > 1500;
+  switch (R.state) {
+    case 'IDLE':
+      if (nv >= 2 && v.cam) setState('ALIGN', 'EVIDENCE_2');
+      else if (nv >= 1) setState('SUSPECT', 'EVIDENCE_1');
+      else if (CFG.patrolMode > 0 && T - R.lastEvidence > CFG.patrolAfter && !(CFG.patrolMode === 1 && R.patrolDone)) startPatrol();
+      break;
+    case 'SUSPECT':
+      if (nv >= 2 && v.cam) setState('ALIGN', 'EVIDENCE_2');
+      else if (T - R.lastEvidence > 5000) setState('IDLE', 'NO_EVIDENCE');
+      else if (!v.cam && el > 1500 && (el % 1600) < 380) { L = 145; Rr = -145; } // chỉ có hồng ngoại / khói: xoay từng nhịp tìm
+      break;
+    case 'ALIGN':
+      if (!cam.seen) { if (lostCam()) setState('SUSPECT', 'EVIDENCE_LOST'); break; }
+      if (son !== null && son < 30 && Math.abs(err) > 0.12 && R.backUsed < CFG.backMaxMs) { startBackoff('NO_ROOM_TO_TURN'); break; }
+      if (Math.abs(err) > 0.06) { const p = 112 + 38 * Math.min(1, Math.abs(err) / 0.3); L = Math.sign(err) * p; Rr = -L; R.sub.ok = 0; }
+      else { R.sub.ok = (R.sub.ok || 0) + dt * 1000; if (R.sub.ok > 300) decideRange('ALIGNED'); }
+      break;
+    case 'APPROACH':
+      if (lostCam()) { setState('SUSPECT', 'EVIDENCE_LOST'); break; }
+      if (cam.seen && Math.abs(err) > 0.25) { setState('ALIGN', 'MISALIGNED'); break; }
+      if (son !== null && son <= CFG.sprayMax) { setState('AIM', 'IN_RANGE'); break; }
+      if (R.stalled > 0.8) { setState('WAIT_CLEARANCE', 'PATH_BLOCKED'); break; }
+      L = CFG.approachPwm + 70 * err; Rr = CFG.approachPwm - 70 * err;
+      break;
+    case 'AIM':
+      if (el < 400) break;
+      if (lostCam()) { setState('SUSPECT', 'EVIDENCE_LOST'); break; }
+      if (!cam.seen) break;
+      if (son !== null && son < CFG.sprayMin) { if (R.backUsed < CFG.backMaxMs) startBackoff('TOO_NEAR'); else setState('NEED_OPERATOR', 'BACKOFF_BUDGET'); break; }
+      if (son === null || son > CFG.sprayMax + 2) { setState('APPROACH', 'OUT_OF_RANGE'); break; }
+      if (Math.abs(err) > 0.07) { setState('ALIGN', 'MISALIGNED'); break; }
+      setState('SPRAY', 'PULSE_START');
+      break;
+    case 'BACKOFF': {
+      L = Rr = -CFG.backPwm;
+      const goal = CFG.sprayMin + CFG.backMargin;
+      if (son !== null && son > R.sub.best + 2) { R.sub.best = son; R.sub.prog = T; }
+      if (son !== null && son >= goal) { R.backUsed += el; L = Rr = 0; setState('AIM', 'BACKOFF_DONE'); }
+      else if (T - R.sub.prog > CFG.backStallMs) { R.backUsed += el; L = Rr = 0; setState('NEED_OPERATOR', 'BACKOFF_STALLED'); }
+      else if (R.backUsed + el > CFG.backMaxMs) { R.backUsed += el; L = Rr = 0; setState('NEED_OPERATOR', 'BACKOFF_BUDGET'); }
+      else if (!cam.seen && T - cam.lastSeen > 800) { R.backUsed += el; L = Rr = 0; setState('SUSPECT', 'EVIDENCE_LOST'); }
+      break;
+    }
+    case 'SPRAY':
+      pump = true;
+      if (!cam.seen && T - cam.lastSeen > 700) { pump = false; setState('REST', 'FIRE_EXTINGUISHED'); }
+      else if (son !== null && (son < CFG.sprayMin - 4 || son > CFG.sprayMax + 4)) { pump = false; setState('REST', 'OUT_OF_RANGE'); }
+      else if (el > CFG.pulseMs) { pump = false; setState('REST', 'PULSE_DONE'); }
+      break;
+    case 'REST':
+      if (!cam.seen && T - cam.lastSeen > 3000) { setState('IDLE', 'EPISODE_DONE'); R.backUsed = 0; R.lastEvidence = T; R.episodes++; R.patrolDone = false; }
+      else if (cam.seen && el > 1000) setState('AIM', 'REST_DONE');
+      break;
+    case 'WAIT_CLEARANCE':
+      if (son === null || son > 35) { R.sub.clear = (R.sub.clear || 0) + dt * 1000; if (R.sub.clear > 1000) setState('SUSPECT', 'CLEARANCE'); } else R.sub.clear = 0;
+      if (el > 10000) setState('NEED_OPERATOR', 'WAIT_TIMEOUT');
+      break;
+    case 'NEED_OPERATOR': break;
+    case 'PATROL': [L, Rr] = patrolStep(nv, v, son); break;
+  }
+  return [L, Rr, pump];
+}
+function patrolStep(nv, v, son) {
+  const P = R.patrol;
+  if (nv >= 2 && v.cam) { setState('ALIGN', 'EVIDENCE_2'); return [0, 0]; }
+  if (nv >= 1) { setState('SUSPECT', 'EVIDENCE_1'); return [0, 0]; }
+  const el = T - P.t; const room = son === null || son > CFG.patrolWall + 3;
+  const turned = Math.abs(R.th - P.th0) / D2R;
+  const go = (phase) => { P.phase = phase; P.t = T; P.th0 = R.th; };
+  switch (P.phase) {
+    case 'LOOK':
+      if (el < (P.mode === 'SEEK' ? 450 : CFG.patrolLook)) return [0, 0];
+      if (P.needBack) { P.needBack = false; P.backs++; if (P.backs > 3) { setState('NEED_OPERATOR', 'PATH_BLOCKED'); return [0, 0]; } go('BACK'); return [0, 0]; }
+      if (P.mode === 'SPIN') {
+        if (P.spun >= CFG.patrolSpin) {
+          if (CFG.patrolMode < 2) { R.patrolDone = true; setState('IDLE', 'PATROL_DONE'); return [0, 0]; }
+          if (room) { P.mode = 'DRIVE'; R.reason = 'PATROL_DRIVE'; go('DRIVE'); } else { P.mode = 'SEEK'; P.spun = 0; go('TURN'); }
+          return [0, 0];
+        }
+        go('TURN'); return [0, 0];
+      }
+      if (P.mode === 'SEEK') {
+        if (P.spun >= CFG.patrolTurnMin && room) { P.mode = 'DRIVE'; P.backs = 0; go('DRIVE'); return [0, 0]; }
+        if (P.spun > CFG.patrolSeekMax) { setState('NEED_OPERATOR', 'PATH_BLOCKED'); return [0, 0]; }
+        go('TURN'); return [0, 0];
+      }
+      go('DRIVE'); return [0, 0];
+    case 'TURN': {
+      const step = P.mode === 'SEEK' ? 30 : CFG.patrolStep;
+      if (P.mode === 'SEEK' && son !== null && son < 30 && P.spun < 5) { P.needBack = true; go('LOOK'); return [0, 0]; }
+      if (turned >= step) { P.spun += turned; go('LOOK'); return [0, 0]; }
+      return [CFG.turnPwm * P.dir, -CFG.turnPwm * P.dir];
+    }
+    case 'DRIVE':
+      if (son !== null && son <= CFG.patrolWall) { R.reason = 'PATROL_WALL'; P.needBack = true; P.mode = 'SEEK'; P.spun = 0; P.dir *= -1; go('LOOK'); return [0, 0]; }
+      if (R.stalled > 0.5) { P.needBack = true; P.mode = 'SEEK'; P.spun = 0; go('LOOK'); return [0, 0]; }
+      if (el > CFG.patrolLeg) { P.legs++; if (P.legs % 3 === 0) { P.mode = 'SPIN'; P.spun = 0; } go('LOOK'); return [0, 0]; }
+      return [CFG.patrolPwm, CFG.patrolPwm];
+    case 'BACK':
+      if (el > CFG.patrolBack) { P.mode = 'SEEK'; go('LOOK'); return [0, 0]; }
+      return [-CFG.backPwm, -CFG.backPwm];
+  }
+  return [0, 0];
+}
+const keys = {};
+function manualStep() {
+  const f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
+  const t = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+  let L = 0, Rr = 0;
+  if (f !== 0) { L = 170 * f + 60 * t; Rr = 170 * f - 60 * t; } else if (t !== 0) { L = 150 * t; Rr = -150 * t; }
+  return [L, Rr, !!keys.p];
+}
+
+// ------------------------------------------------------------ một bước mô phỏng
+const wheelSpeed = (p) => { const a = Math.abs(p); return a <= 70 ? 0 : Math.sign(p) * (a - 70) * 0.17; };
+function simStep(dt) {
+  T += dt * 1000;
+  // lửa cháy
+  if (fire.active) { fire.age += dt; if (fire.strength > 0 && fire.strength < 1) fire.strength = Math.min(1, fire.strength + dt * 0.01); }
+  S.smokeRes = Math.max(0, S.smokeRes - dt / 6 * 0.6);
+  sense(dt);
+  let L = 0, Rr = 0, pump = false;
+  if (R.estop) { if (R.state !== 'ESTOP') setState('ESTOP', 'ESTOP'); }
+  else if (R.mode === 'MANUAL') { if (R.state !== 'MANUAL') setState('MANUAL', 'MODE_MANUAL'); [L, Rr, pump] = manualStep(); }
+  else { if (R.state === 'MANUAL' || R.state === 'ESTOP') { setState('IDLE', 'MODE_AUTO'); R.lastEvidence = T; } [L, Rr, pump] = autoStep(dt); }
+  R.pwmL = Math.round(Math.max(-255, Math.min(255, L))); R.pwmR = Math.round(Math.max(-255, Math.min(255, Rr)));
+  if (pump && !R.pump) R.pumpOnT = T;
+  R.pump = pump;
+  // động học xe 4 bánh lái kiểu xe tăng (trượt khi xoay)
+  const k = Math.min(1, dt / 0.15);
+  R.vL += (wheelSpeed(R.pwmL) - R.vL) * k; R.vR += (wheelSpeed(R.pwmR) - R.vR) * k;
+  const v = (R.vL + R.vR) / 2, w = (R.vL - R.vR) / CAR.track * 0.45;
+  const nth = R.th - w * dt, nx = R.x + v * Math.cos(R.th) * dt, nz = R.z - v * Math.sin(R.th) * dt;
+  if (Math.abs(v) > 0.01 && collides(nx, nz)) { R.stalled += dt; R.th = nth; }
+  else { if (Math.abs(v) > 0.5) R.stalled = 0; R.x = nx; R.z = nz; R.th = nth; }
+  R.wheelRot += v * dt / CAR.wheelR;
+  car.position.set(R.x, 0, R.z); car.rotation.y = R.th;
+  // nước
+  if (R.pump && T - R.pumpOnT > 250) {
+    car.updateMatrixWorld(true);
+    const p = nozzleTip.getWorldPosition(new THREE.Vector3());
+    for (let i = 0; i < 3; i++) {
+      const sp = 277 * (1 + gauss() * 0.05), el = (12 + gauss() * 1.2) * D2R, az = gauss() * 2 * D2R;
+      const A = R.th - az; const h = sp * Math.cos(el);
+      waterPS.spawn(p.x, p.y, p.z, h * Math.cos(A), sp * Math.sin(el), -h * Math.sin(A), 1.2, 1.6, 0.55, 0.78, 1);
+    }
+  }
+  const W = waterPS;
+  for (let i = 0; i < W.n; i++) {
+    if (W.life[i] <= 0) continue;
+    const k3 = i * 3; W.v[k3 + 1] -= 981 * dt;
+    W.pos[k3] += W.v[k3] * dt; W.pos[k3 + 1] += W.v[k3 + 1] * dt; W.pos[k3 + 2] += W.v[k3 + 2] * dt;
+    W.life[i] -= dt;
+    const x = W.pos[k3], y = W.pos[k3 + 1], z = W.pos[k3 + 2];
+    if (fire.active && fire.strength > 0 && y < 20 && (x - fire.x) ** 2 + (z - fire.z) ** 2 < 64) {
+      fire.strength = Math.max(0, fire.strength - 0.0011); W.kill(i);
+      if (Math.random() < 0.35) smokePS.spawn(fire.x + gauss() * 2, 14, fire.z + gauss() * 2, gauss() * 4, 18 + Math.random() * 10, gauss() * 4, 1.6, 4, 0.92, 0.94, 0.97);
+      if (fire.strength === 0) { S.smokeRes = Math.min(1.2, S.smokeRes + 0.9); }
+      continue;
+    }
+    if (y <= 0.2 || x < ROOM.x0 || x > ROOM.x1 || z < ROOM.z0 || z > ROOM.z1) { W.kill(i); continue; }
+    W.a[i] = 0.9;
+  }
+  // khói
+  if (fire.active && fire.strength > 0.05 && Math.random() < fire.strength * dt * 14) {
+    smokePS.spawn(fire.x + gauss() * 1.5, 20, fire.z + gauss() * 1.5, gauss() * 3, 9 + Math.random() * 6, gauss() * 3, 5, 5, 0.42, 0.42, 0.45);
+  }
+  const Sm = smokePS;
+  for (let i = 0; i < Sm.n; i++) {
+    if (Sm.life[i] <= 0) continue;
+    const k3 = i * 3; Sm.life[i] -= dt;
+    Sm.pos[k3] += Sm.v[k3] * dt; Sm.pos[k3 + 1] += Sm.v[k3 + 1] * dt; Sm.pos[k3 + 2] += Sm.v[k3 + 2] * dt;
+    Sm.v[k3] *= 0.995; Sm.v[k3 + 2] *= 0.995;
+    const f = Sm.life[i] / Sm.max[i]; Sm.a[i] = Math.max(0, f * 0.45); Sm.s[i] = Sm.size0[i] * (1 + (1 - f) * 3.5);
+    if (Sm.life[i] <= 0) Sm.kill(i);
+  }
+}
+
+// ------------------------------------------------------------ kịch bản
+function placeFire(x, z) {
+  x = Math.max(ROOM.x0 + 8, Math.min(ROOM.x1 - 8, x)); z = Math.max(ROOM.z0 + 8, Math.min(ROOM.z1 - 8, z));
+  for (const o of OBST) {
+    if (o.type === 'box' && Math.abs(x - o.x) < o.w / 2 + 4 && Math.abs(z - o.z) < o.d / 2 + 4) return false;
+    if (o.type === 'circle' && Math.hypot(x - o.x, z - o.z) < o.r + 4) return false;
+  }
+  if (Math.hypot(x - R.x, z - R.z) < CAR.radius + 5) return false;
+  Object.assign(fire, { x, z, strength: 1, active: true, age: 0 });
+  fireG.position.set(x, 0, z); fireG.visible = true;
+  return true;
+}
+function scenario(name) {
+  waterPS.life.fill(0); waterPS.a.fill(0); smokePS.life.fill(0); smokePS.a.fill(0);
+  Object.assign(R, { vL: 0, vR: 0, backUsed: 0, stalled: 0, patrolDone: false, lastEvidence: T });
+  S.smokeRes = 0; S.cam.seen = false; S.cam.visT = 0;
+  fire.active = false; fireG.visible = false;
+  const set = (x, z, deg) => { R.x = x; R.z = z; R.th = deg * D2R; };
+  if (name === 'far') { set(-140, 70, 0); placeFire(100, -30); }
+  if (name === 'near') { set(-60, 40, 0); placeFire(-60 + MOUNT.sonar.x + 18, 37); }
+  if (name === 'back') { set(40, 30, 0); placeFire(-80, -40); }
+  if (name === 'none') { set(0, 20, 30); }
+  car.position.set(R.x, 0, R.z); car.rotation.y = R.th;
+  if (!R.estop) { R.state = R.mode === 'AUTO' ? 'IDLE' : 'MANUAL'; R.tState = T; R.sub = {}; }
+  logLines.unshift(`<span>${fmtT(T)}</span> — kịch bản: <b>${{ far: 'lửa ở xa', near: 'lửa sát 18 cm', back: 'lửa sau lưng xe', none: 'không có lửa' }[name]}</b>`);
+  if (logLines.length > 9) logLines.pop();
+  if (follow) { const off = camera.position.clone().sub(controls.target); controls.target.set(R.x, 8, R.z); camera.position.copy(controls.target).add(off); }
+}
+
+// ------------------------------------------------------------ giao diện
+const $ = (id) => document.getElementById(id);
+let follow = true, speed = 1, placing = false, showLabels = false, selected = null, paused = false;
+const selBox = new THREE.BoxHelper(new THREE.Object3D(), 0xff8a1f); selBox.visible = false; selBox.layers.set(1); scene.add(selBox);
+function select(id) {
+  selected = id;
+  Object.entries(devs).forEach(([k, d]) => { d.label.classList.toggle('sel', k === id); d.btn.classList.toggle('sel', k === id); });
+  if (!id) { $('info').classList.add('hidden'); selBox.visible = false; return; }
+  const [n, p, d] = INFO[id];
+  $('iName').textContent = n; $('iPins').textContent = p; $('iDesc').textContent = d;
+  $('info').classList.remove('hidden'); selBox.visible = true;
+  // đưa tâm nhìn tới linh kiện
+  const c = new THREE.Box3().setFromObject(devs[id].group).getCenter(new THREE.Vector3());
+  const off = camera.position.clone().sub(controls.target); controls.target.copy(c); camera.position.copy(c).add(off.setLength(Math.min(off.length(), 42)));
+}
+GROUPS.forEach(([g, ids]) => {
+  const row = document.createElement('div'); row.className = 'gl'; row.innerHTML = `<b>${g}</b>`;
+  ids.forEach((id) => { const b = document.createElement('button'); b.textContent = SHORT[id]; b.onclick = () => select(id); row.appendChild(b); devs[id].btn = b; });
+  $('glist').appendChild(row);
+});
+$('infoClose').onclick = () => select(null);
+function setMode(m) { R.mode = m; $('bAuto').classList.toggle('on', m === 'AUTO'); $('bManual').classList.toggle('on', m === 'MANUAL'); }
+$('bAuto').onclick = () => setMode('AUTO');
+$('bManual').onclick = () => setMode('MANUAL');
+function toggleStop() { R.estop = !R.estop; $('bStop').classList.toggle('on', R.estop); $('bStop').textContent = R.estop ? 'MỞ KHOÁ DỪNG KHẨN' : 'DỪNG KHẨN'; if (!R.estop) { setState(R.mode === 'AUTO' ? 'IDLE' : 'MANUAL', 'ESTOP_RELEASED'); R.lastEvidence = T; } }
+$('bStop').onclick = toggleStop;
+document.querySelectorAll('[data-sc]').forEach((b) => (b.onclick = () => scenario(b.dataset.sc)));
+$('bFire').onclick = () => { placing = !placing; $('bFire').classList.toggle('on', placing); document.body.classList.toggle('placing', placing); };
+$('bLabels').onclick = () => {
+  showLabels = !showLabels; paused = showLabels; $('bLabels').classList.toggle('on', showLabels); labels.forEach((l) => (l.visible = showLabels));
+  document.body.classList.toggle('devs', showLabels); $('devlist').classList.toggle('hidden', !showLabels);
+  if (showLabels) {
+    follow = true; $('bFollow').classList.add('on'); controls.target.set(R.x, 10, R.z);
+    const dir = new THREE.Vector3(0.42, 0.88, 0.62).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), R.th);
+    camera.position.copy(controls.target).addScaledVector(dir, 74);
+  } else select(null);
+};
+$('bViz').onclick = () => { viz.visible = !viz.visible; fireRing.visible = viz.visible; $('bViz').classList.toggle('on', viz.visible); };
+$('bFollow').onclick = () => { follow = !follow; $('bFollow').classList.toggle('on', follow); };
+$('bSpeed').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; $('bSpeed').textContent = `Tốc độ ${speed}×`; };
+$('selPatrol').onchange = (e) => { CFG.patrolMode = +e.target.value; R.patrolDone = false; if (R.state === 'PATROL' && CFG.patrolMode === 0) setState('IDLE', 'PATROL_OFF'); };
+$('resume').onclick = () => { setState('IDLE', 'OPERATOR_RESUME'); R.backUsed = 0; R.lastEvidence = T; };
+addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase(); if (e.target.tagName === 'SELECT') return;
+  if (k === ' ') { e.preventDefault(); if (!e.repeat) toggleStop(); return; }
+  keys[k] = true; if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
+});
+addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+addEventListener('blur', () => Object.keys(keys).forEach((k) => (keys[k] = false)));
+// bấm chuột: đặt lửa hoặc chọn linh kiện
+const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2(); let down = null;
+renderer.domElement.addEventListener('pointerdown', (e) => (down = [e.clientX, e.clientY]));
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(ndc, camera);
+  if (placing) {
+    const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+    if (hit && placeFire(hit.x, hit.z)) { placing = false; $('bFire').classList.remove('on'); document.body.classList.remove('placing'); }
+    return;
+  }
+  const hits = ray.intersectObject(car, true);
+  for (const h of hits) { let o = h.object; while (o && !o.userData.dev) o = o.parent; if (o) { if (!showLabels) $('bLabels').click(); select(o.userData.dev); return; } }
+});
+
+// camera trên xe: renderer riêng
+const camCanvas = $('camcanvas');
+const camRenderer = new THREE.WebGLRenderer({ canvas: camCanvas, antialias: true });
+camRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+camRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+function sizeCam() { const r = $('camview').getBoundingClientRect(); camRenderer.setSize(r.width, r.height, false); }
+sizeCam();
+
+function onResize() {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); labelRenderer.setSize(innerWidth, innerHeight); sizeCam();
+}
+addEventListener('resize', onResize);
+
+let uiT = 0;
+function updateUI() {
+  const st = R.state === 'PATROL' && R.patrol ? R.state : R.state;
+  const [name, desc0, col] = NAMES[st] || [st, '', '#9aa3b2'];
+  let desc = desc0;
+  if (st === 'PATROL' && R.patrol) {
+    const p = R.patrol;
+    desc = p.phase === 'BACK' ? 'Gặp tường trong 45 cm · lùi 0,4 giây.' : p.mode === 'SEEK' ? 'Xoay tìm hướng trống (ít nhất 60°).' : p.mode === 'SPIN' ? `Xoay nhìn quanh từng nhịp 40° · đã quay ${Math.min(360, p.spun) | 0}°.` : 'Đi thẳng chậm từng đoạn 2,5 giây, siêu âm canh tường.';
+  }
+  if (st === 'SUSPECT') desc = S.votes.cam && !S.votes.ir && !S.votes.smoke ? 'Mới có camera báo lửa (1 phiếu). Lõi cần 2 phiếu nên xe đứng yên chờ hồng ngoại hoặc khói.' : !S.votes.cam && (S.votes.ir || S.votes.smoke) ? 'Có hồng ngoại hoặc khói nhưng camera chưa thấy lửa. Xe xoay từng nhịp ngắn để camera tìm.' : desc0;
+  if (st === 'NEED_OPERATOR') desc = { BACKOFF_STALLED: 'Lùi 0,9 giây mà khoảng cách không tăng (vướng phía sau). Xe dừng chờ người.', BACKOFF_BUDGET: 'Đã dùng hết 4 giây lùi của lượt này.', PATH_BLOCKED: 'Không tìm được hướng trống.', WAIT_TIMEOUT: 'Chờ khoảng hở quá 10 giây.' }[R.sub.why] || 'Xe dừng chờ người.';
+  $('sName').textContent = name; $('sCode').textContent = `${st} · ${R.reason || ''}`; $('sDesc').textContent = desc;
+  $('sDot').style.background = col; $('sDot').style.boxShadow = `0 0 0 4px ${col}33, 0 0 14px ${col}`;
+  $('resume').classList.toggle('hidden', st !== 'NEED_OPERATOR');
+  $('vCam').classList.toggle('on', S.votes.cam); $('vIr').classList.toggle('on', S.votes.ir); $('vSmoke').classList.toggle('on', S.votes.smoke);
+  const son = S.sonar; $('sSonar').textContent = son === null ? 'không có echo' : `${son.toFixed(0)} cm`;
+  const inR = son !== null && son >= CFG.sprayMin && son <= CFG.sprayMax;
+  $('sSonar').className = 'v ' + (inR ? 'in' : son !== null && son < CFG.sprayMin ? 'out' : '');
+  $('sRange').textContent = inR ? 'Trong tầm phun 46–60 cm' : son !== null && son < CFG.sprayMin ? 'Gần hơn tầm phun → cần lùi' : 'Tầm phun 46–60 cm';
+  S.ir.forEach((a, i) => { $('ir' + i).textContent = a; $('irb' + i).style.width = `${Math.max(0, (4095 - a) / 40.95)}%`; });
+  $('sMq').textContent = `${S.mq.toFixed(0)} mV`; $('sMq').className = 'v ' + (S.votes.smoke ? 'out' : '');
+  $('sPwm').textContent = `${R.pwmL} / ${R.pwmR}`;
+  $('sPump').textContent = R.pump ? 'ĐANG BƠM' : 'TẮT'; $('sPump').style.color = R.pump ? 'var(--water)' : '';
+  $('sFire').textContent = fire.active ? (fire.strength > 0 ? `${Math.round(fire.strength * 100)}%` : 'đã tắt ✔') : '—';
+  $('log').innerHTML = logLines.map((l) => `<div>${l}</div>`).join('');
+  // lớp phủ camera
+  const cv = $('camview').getBoundingClientRect(); const W = cv.width, H = cv.height;
+  const px = (x) => (x + 1) / 2 * W, py = (y) => (1 - y) / 2 * H;
+  $('cross').style.left = `${W / 2}px`; $('cross').style.top = `${H / 2}px`;
+  $('aim').style.left = `${px(CFG.aimX)}px`; $('aim').style.top = `${py(CFG.aimY)}px`;
+  const c = S.cam, fb = $('fbox');
+  if (c.raw) {
+    const h = Math.max(14, (c.top - c.bot) / 2 * H), w = Math.max(12, h * 0.62);
+    fb.classList.remove('hidden'); fb.classList.toggle('nghi', !c.seen);
+    Object.assign(fb.style, { left: `${px(c.x) - w / 2}px`, top: `${py(c.top)}px`, width: `${w}px`, height: `${h}px` });
+    fb.firstChild.textContent = c.seen ? 'lửa' : 'nghi';
+  } else fb.classList.add('hidden');
+  $('camtxt').textContent = c.seen ? 'KẾT HỢP: thấy lửa' : c.raw ? 'KẾT HỢP: ảnh có dấu hiệu nghi vấn' : 'KẾT HỢP: không thấy lửa';
+  $('camtxt').classList.toggle('fire', c.seen);
+  $('bottomcam').textContent = c.raw ? `lửa x ${c.x.toFixed(2).replace('.', ',')} · y ${c.y.toFixed(2).replace('.', ',')} · lệch tâm vòi ${(c.x - CFG.aimX).toFixed(2).replace('.', ',')}` : 'chưa có mục tiêu';
+}
+
+// ------------------------------------------------------------ vòng lặp
+const clock = new THREE.Clock(); let acc = 0; const STEP = 1 / 100; let lastCar = new THREE.Vector3();
+scenario('far');
+controls.target.set(R.x + 60, 8, R.z - 30); camera.position.set(R.x - 150, 190, R.z + 210);
+lastCar.set(R.x, 0, R.z);
+function frame() {
+  const dt = Math.min(0.05, clock.getDelta());
+  if (!paused) { acc += dt * speed; let n = 0; while (acc >= STEP && n < 40) { simStep(STEP); acc -= STEP; n++; } }
+  // hình ảnh
+  wheels.forEach((w) => (w.rotation.z = -R.wheelRot));
+  const t = performance.now() / 1000;
+  if (fire.active) {
+    const s = fire.strength; const fl = 1 + Math.sin(t * 23) * 0.08 + Math.sin(t * 37 + 1) * 0.06;
+    flameOuter.visible = flameInner.visible = flameGlow.visible = s > 0.01;
+    flameOuter.scale.set(0.6 + 0.4 * s, (0.4 + 0.6 * s) * fl, 0.6 + 0.4 * s); flameOuter.position.y = 9 + 4.5 * (0.4 + 0.6 * s) * fl;
+    flameInner.scale.set(0.6 + 0.4 * s, (0.4 + 0.6 * s) * (2 - fl), 0.6 + 0.4 * s); flameInner.position.y = 9 + 2.75 * (0.4 + 0.6 * s);
+    flameGlow.scale.setScalar(34 * s * fl); flameGlow.material.opacity = 0.85 * s;
+    fireLight.intensity = 220 * s * fl; fireRing.material.opacity = 0.2 + 0.3 * s;
+  }
+  water.scale.y = 1; // mực nước minh hoạ
+  sonarFan.scale.setScalar(S.sonar === null ? 150 : Math.min(150, S.sonar));
+  irFans.forEach((f, i) => (f.material.opacity = S.ir[i] < 3000 ? 0.22 : 0.05));
+  irD0.forEach((d, i) => (d.material.emissiveIntensity = S.ir[i] < 3000 ? 3 : 0));
+  camFan.material.opacity = S.cam.seen ? 0.12 : 0.06;
+  if (follow) {
+    const d = new THREE.Vector3(R.x - lastCar.x, 0, R.z - lastCar.z);
+    camera.position.add(d); controls.target.add(d);
+  }
+  lastCar.set(R.x, 0, R.z);
+  controls.update();
+  if (selected) selBox.setFromObject(devs[selected].group);
+  waterPS.flag(); smokePS.flag();
+  // render chính
+  const scaleMain = renderer.domElement.height / (2 * Math.tan(camera.fov * D2R / 2));
+  waterPS.mat.uniforms.uScale.value = smokePS.mat.uniforms.uScale.value = scaleMain;
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+  // render camera trên xe
+  const scaleCam = camCanvas.height / (2 * Math.tan(carCam.fov * D2R / 2));
+  waterPS.mat.uniforms.uScale.value = smokePS.mat.uniforms.uScale.value = scaleCam;
+  camRenderer.render(scene, carCam);
+  uiT += dt; if (uiT > 0.07) { uiT = 0; updateUI(); }
+  requestAnimationFrame(frame);
+}
+$('load').remove();
+frame();
+const qs = new URLSearchParams(location.search);
+if (qs.get('sc')) scenario(qs.get('sc'));
+for (let i = 0, n = Math.min(6000, (+qs.get('t') || 0) * 100); i < n; i++) simStep(STEP); // tua nhanh, ví dụ ?sc=near&t=4
+lastCar.set(R.x, 0, R.z);
+if (qs.get('view') === 'devices') { $('bLabels').click(); if (qs.get('sel') && devs[qs.get('sel')]) select(qs.get('sel')); }
+if (qs.get('dir')) { // hướng nhìn theo khung xe, ví dụ ?dir=0.5,0.6,1&dist=120
+  const [a, b, c] = qs.get('dir').split(',').map(Number);
+  if (qs.get('view') !== 'devices') { const k = +qs.get('ahead') || 0; controls.target.set(R.x + k * Math.cos(R.th), 10, R.z - k * Math.sin(R.th)); }
+  const d = new THREE.Vector3(a, b, c).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), R.th);
+  camera.position.copy(controls.target).addScaledVector(d, +(qs.get('dist') || 60));
+}
+</script>
+</body>
+</html>
