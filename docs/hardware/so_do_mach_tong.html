@@ -1,0 +1,584 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mạch tổng đầy đủ — một hình duy nhất</title><style>
+*{box-sizing:border-box}body{margin:0;background:#edf2f7;color:#233b51;font:18px/1.6 Arial,sans-serif}header,footer{margin:16px;padding:20px;background:white;border-radius:14px}h1{font-size:29px;margin:0 0 12px}p{margin:10px 0}.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}button,a{font:600 18px Arial;color:#1762a5}button{background:#fff;border:1px solid #b6cbe0;border-radius:8px;padding:12px 16px;cursor:pointer}#canvas{overflow:auto;margin:16px;background:white;border-radius:14px}#canvas svg{display:block;width:100%;height:auto;max-width:none}a{line-height:1.6}table{border-collapse:collapse}td{padding:8px 20px 8px 0;vertical-align:top}
+@media print{header .bar{display:none}#canvas{overflow:visible;margin:0}header,footer{margin:0}}</style></head><body><header>
+<h1>Mạch tổng — thêm XL4015 riêng cho camera</h1><p><strong>Bản 27/10/2026:</strong> XL4016 6 V cấp bơm + 4 motor; XL4015 #1 5 V cấp servo, cảm biến và ESP32 chính qua J1; <strong>XL4015 #2 mới, 5 V chỉ cấp ESP32-CAM</strong>. Cả ba lấy đầu vào từ pin 3S sau cầu chì/công tắc. Đã sửa sơ đồ; chưa xác nhận bạn đã đấu bộ mới.</p>
+<div class="bar"><button type="button" onclick="fit()">Vừa trang</button><button type="button" onclick="zoom(1.25)">Phóng to +</button><button type="button" onclick="zoom(.8)">Thu nhỏ −</button><button type="button" onclick="actual()">Kích thước gốc</button><a href="so-do-mach-tong-day-du-esp32-cam-bom-4-motor-cam-bien.png">Ảnh PNG</a><a href="so-do-mach-tong-day-du-esp32-cam-bom-4-motor-cam-bien.svg">Vector SVG</a></div></header><main id="canvas"><svg xmlns="http://www.w3.org/2000/svg" width="3300" height="3470" viewBox="0 0 3300 3470" role="img" aria-label="MẠCH TỔNG: ESP32 + BƠM + 4 MOTOR + ESP32-CAM + 2 SERVO + CẢM BIẾN + CÒI">
+<rect width="3300" height="3470" fill="#f4f7fb"/><g font-family="Arial, Segoe UI, sans-serif">
+<text x="45" y="57" font-size="34" fill="#233b51" font-weight="700" text-anchor="start">MẠCH TỔNG: ESP32 + BƠM + 4 MOTOR + ESP32-CAM + 2 SERVO + CẢM BIẾN + CÒI</text>
+<text x="45" y="102" font-size="23" fill="#233b51" font-weight="400" text-anchor="start">Bản 27/10/2026 • BA bộ hạ áp lấy đầu vào song song từ pin 3S • XL4015 mới chỉ cấp camera</text>
+<rect x="45" y="125" width="3210" height="62" rx="16" fill="#fff2d9" stroke="#dfac36" stroke-width="2"/>
+<text x="65" y="166" font-size="26" fill="#805000" font-weight="700" text-anchor="start">ĐỎ: pin 3S / 6 V • CAM: 5 V • TÍM: 3,3 V • XÁM: GND • XANH: tín hiệu. Có chấm = nối; giao không chấm = không nối.</text>
+<rect x="50" y="225" width="280" height="240" rx="16" fill="#fff" stroke="#cbd9e7" stroke-width="2"/>
+<text x="190" y="273" font-size="29" fill="#233b51" font-weight="700" text-anchor="middle">PIN 3S / BMS</text>
+<text x="190" y="351" font-size="27" fill="#233b51" font-weight="400" text-anchor="middle">9–12,6 V</text>
+<rect x="670" y="225" width="310" height="230" rx="16" fill="#e9f3ff" stroke="#cbd9e7" stroke-width="2"/>
+<text x="825" y="263" font-size="23" fill="#233b51" font-weight="700" text-anchor="middle">XL4016 · MOTOR/BƠM</text>
+<text x="825" y="349" font-size="25" fill="#d82b4e" font-weight="700" text-anchor="middle">CHỈNH / ĐO 6,0 V</text>
+<circle cx="670" cy="300" r="6" fill="white" stroke="#d82b4e" stroke-width="2.5"/>
+<text x="688" y="308" font-size="21" fill="#d82b4e" font-weight="700" text-anchor="start">IN+</text>
+<circle cx="670" cy="400" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="688" y="408" font-size="21" fill="#536377" font-weight="700" text-anchor="start">IN−</text>
+<circle cx="980" cy="300" r="6" fill="white" stroke="#d82b4e" stroke-width="2.5"/>
+<text x="962" y="308" font-size="21" fill="#d82b4e" font-weight="700" text-anchor="end">OUT+</text>
+<circle cx="980" cy="400" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="962" y="408" font-size="21" fill="#536377" font-weight="700" text-anchor="end">OUT−</text>
+<rect x="670" y="525" width="310" height="230" rx="16" fill="#e9f3ff" stroke="#cbd9e7" stroke-width="2"/>
+<text x="825" y="563" font-size="23" fill="#233b51" font-weight="700" text-anchor="middle">XL4015 #1 · CẢM BIẾN</text>
+<text x="825" y="649" font-size="25" fill="#e37012" font-weight="700" text-anchor="middle">CHỈNH / ĐO 5,0 V</text>
+<circle cx="670" cy="600" r="6" fill="white" stroke="#d82b4e" stroke-width="2.5"/>
+<text x="688" y="608" font-size="21" fill="#d82b4e" font-weight="700" text-anchor="start">IN+</text>
+<circle cx="670" cy="700" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="688" y="708" font-size="21" fill="#536377" font-weight="700" text-anchor="start">IN−</text>
+<circle cx="980" cy="600" r="6" fill="white" stroke="#e37012" stroke-width="2.5"/>
+<text x="962" y="608" font-size="21" fill="#e37012" font-weight="700" text-anchor="end">OUT+</text>
+<circle cx="980" cy="700" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="962" y="708" font-size="21" fill="#536377" font-weight="700" text-anchor="end">OUT−</text>
+<circle cx="330" cy="300" r="6" fill="white" stroke="#d82b4e" stroke-width="2.5"/>
+<text x="312" y="308" font-size="23" fill="#d82b4e" font-weight="700" text-anchor="end">+</text>
+<circle cx="330" cy="400" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="312" y="408" font-size="23" fill="#536377" font-weight="700" text-anchor="end">−</text>
+<path d="M330 300 H375 M425 300 H475 M530 300 H610 V600 H670" fill="none" stroke="#f4f7fb" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M330 300 H375 M425 300 H475 M530 300 H610 V600 H670" fill="none" stroke="#d82b4e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M610 300 H670" fill="none" stroke="#f4f7fb" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M610 300 H670" fill="none" stroke="#d82b4e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="610" cy="300" r="6" fill="#d82b4e"/>
+<rect x="375" y="286" width="50" height="28" rx="2" fill="#fff" stroke="#536377" stroke-width="2"/>
+<path d="M475 300 L517 273" fill="none" stroke="#f4f7fb" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M475 300 L517 273" fill="none" stroke="#536377" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="530" cy="300" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="548" y="308" font-size="23" fill="#536377" font-weight="700" text-anchor="start"></text>
+<text x="400" y="259" font-size="23" fill="#233b51" font-weight="700" text-anchor="middle">F1</text>
+<text x="505" y="259" font-size="23" fill="#233b51" font-weight="700" text-anchor="middle">SW1</text>
+<text x="467" y="353" font-size="21" fill="#233b51" font-weight="400" text-anchor="middle">Cầu chì → công tắc</text>
+<path d="M330 400 H570 V700 H670" fill="none" stroke="#f4f7fb" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M330 400 H570 V700 H670" fill="none" stroke="#536377" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M570 400 H670" fill="none" stroke="#f4f7fb" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M570 400 H670" fill="none" stroke="#536377" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="570" cy="400" r="6" fill="#536377"/>
+<text x="67" y="505" font-size="23" fill="#233b51" font-weight="400" text-anchor="start">F1: chọn theo pin, dây và tổng tải.</text>
+<text x="67" y="551" font-size="23" fill="#d82b4e" font-weight="700" text-anchor="start">Không nối đầu ra 6 V với đầu ra 5 V.</text>
+<text x="67" y="594" font-size="23" fill="#233b51" font-weight="700" text-anchor="start">Cả BA đầu IN lấy điện từ pin 3S.</text>
+<text x="67" y="638" font-size="23" fill="#e37012" font-weight="700" text-anchor="start">Không nối chung hai OUT+ 5 V.</text>
+<rect x="2030" y="225" width="360" height="240" rx="16" fill="#fff1dc" stroke="#dfa65b" stroke-width="2"/>
+<text x="2210" y="263" font-size="26" fill="#e37012" font-weight="700" text-anchor="middle">XL4015 #2 · CAMERA</text>
+<text x="2210" y="352" font-size="27" fill="#e37012" font-weight="700" text-anchor="middle">CHỈNH / ĐO 5,0 V</text>
+<circle cx="2030" cy="300" r="6" fill="white" stroke="#d82b4e" stroke-width="2.5"/>
+<text x="2048" y="308" font-size="22" fill="#d82b4e" font-weight="700" text-anchor="start">IN+</text>
+<circle cx="2030" cy="400" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="2048" y="408" font-size="22" fill="#536377" font-weight="700" text-anchor="start">IN−</text>
+<circle cx="2390" cy="300" r="6" fill="white" stroke="#e37012" stroke-width="2.5"/>
+<text x="2372" y="308" font-size="22" fill="#e37012" font-weight="700" text-anchor="end">OUT+</text>
+<circle cx="2390" cy="400" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="2372" y="408" font-size="22" fill="#536377" font-weight="700" text-anchor="end">OUT−</text>
+<text x="2030" y="510" font-size="22" fill="#e37012" font-weight="700" text-anchor="start">BỘ THÊM MỚI · CHỈ CẤP CAMERA</text>
+<text x="2030" y="550" font-size="21" fill="#e37012" font-weight="700" text-anchor="start">Tháo dây 5V camera khỏi XL4015 #1.</text>
+<text x="2030" y="590" font-size="21" fill="#233b51" font-weight="400" text-anchor="start">Dây + và − đi riêng tới bo camera.</text>
+<rect x="1120" y="1000" width="500" height="2100" rx="16" fill="#e8f2ff" stroke="#cbd9e7" stroke-width="2"/>
+<text x="1370" y="1045" font-size="29" fill="#1266b4" font-weight="700" text-anchor="middle">ESP32 30 CHÂN</text>
+<text x="1370" y="1080" font-size="21" fill="#233b51" font-weight="400" text-anchor="middle">Bo điều khiển chính</text>
+<rect x="2100" y="1000" width="330" height="740" rx="16" fill="#eaf9f3" stroke="#cbd9e7" stroke-width="2"/>
+<text x="2265" y="1041" font-size="26" fill="#087e68" font-weight="700" text-anchor="middle">1 × TB6612FNG</text>
+<rect x="2100" y="1840" width="330" height="400" rx="16" fill="#fff5e9" stroke="#cbd9e7" stroke-width="2"/>
+<text x="2265" y="1880" font-size="26" fill="#233b51" font-weight="700" text-anchor="middle">MOSFET BƠM</text>
+<rect x="3000" y="1880" width="220" height="320" rx="16" fill="#fff8e9" stroke="#cbd9e7" stroke-width="2"/>
+<text x="3110" y="1928" font-size="26" fill="#233b51" font-weight="700" text-anchor="middle">BƠM RS365</text>
+<text x="3110" y="2010" font-size="27" fill="#d82b4e" font-weight="700" text-anchor="middle">Cấp 6 V</text>
+<text x="3110" y="2070" font-size="22" fill="#233b51" font-weight="400" text-anchor="middle">Loại 6–12 V</text>
+<rect x="2100" y="2350" width="650" height="210" rx="16" fill="#fff5e9" stroke="#cbd9e7" stroke-width="2"/>
+<text x="2425" y="2387" font-size="26" fill="#233b51" font-weight="700" text-anchor="middle">SERVO QUAY NGANG · MG90</text>
+<rect x="2100" y="2620" width="650" height="210" rx="16" fill="#fff5e9" stroke="#cbd9e7" stroke-width="2"/>
+<text x="2425" y="2657" font-size="26" fill="#233b51" font-weight="700" text-anchor="middle">SERVO NÂNG / HẠ · MG90</text>
+<rect x="50" y="1070" width="490" height="360" rx="16" fill="#eaf2ff" stroke="#cbd9e7" stroke-width="2"/>
+<text x="295" y="1110" font-size="26" fill="#233b51" font-weight="700" text-anchor="middle">HC-SR04</text>
+<rect x="50" y="1480" width="490" height="355" rx="16" fill="#edf9f4" stroke="#cbd9e7" stroke-width="2"/>
+<text x="295" y="1520" font-size="26" fill="#233b51" font-weight="700" text-anchor="middle">MODULE MQ-2</text>
+<rect x="50" y="1835" width="490" height="255" rx="16" fill="#edf9f4" stroke="#cbd9e7" stroke-width="2"/>
+<text x="295" y="1875" font-size="26" fill="#233b51" font-weight="700" text-anchor="middle">DÒ LỬA TRÁI · LM393</text>
+<rect x="50" y="2135" width="490" height="255" rx="16" fill="#edf9f4" stroke="#cbd9e7" stroke-width="2"/>
+<text x="295" y="2175" font-size="26" fill="#233b51" font-weight="700" text-anchor="middle">DÒ LỬA GIỮA · LM393</text>
+<rect x="50" y="2435" width="490" height="255" rx="16" fill="#edf9f4" stroke="#cbd9e7" stroke-width="2"/>
+<text x="295" y="2475" font-size="26" fill="#233b51" font-weight="700" text-anchor="middle">DÒ LỬA PHẢI · LM393</text>
+<rect x="50" y="2780" width="490" height="265" rx="16" fill="#fff0f3" stroke="#cbd9e7" stroke-width="2"/>
+<text x="295" y="2820" font-size="26" fill="#233b51" font-weight="700" text-anchor="middle">CÒI MH-FMD · 3 CHÂN</text>
+<rect x="2560" y="225" width="480" height="600" rx="16" fill="#eaf8f2" stroke="#9ec6b0" stroke-width="2"/>
+<text x="2800.0" y="260" font-size="25" fill="#233b51" font-weight="700" text-anchor="middle">ESP32-CAM · MẶT ESP32-S</text>
+<rect x="2680" y="280" width="240" height="70" rx="8" fill="#263b39" stroke="#263b39" stroke-width="2"/>
+<path d="M2700 329 V298 H2725 V329 H2750 V298 H2775 V329 H2800 V298 H2825 V329 H2850 V298 H2875 V329 H2900" fill="none" stroke="#f4f7fb" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2700 329 V298 H2725 V329 H2750 V298 H2775 V329 H2800 V298 H2825 V329 H2850 V298 H2875 V329 H2900" fill="none" stroke="#e9d87d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="2800" y="381" font-size="19" fill="#233b51" font-weight="700" text-anchor="middle">ANTEN Ở TRÊN</text>
+<rect x="2700" y="410" width="200" height="230" rx="8" fill="#e0e7e6" stroke="#a0b1ad" stroke-width="2"/>
+<text x="2800" y="503" font-size="27" fill="#233b51" font-weight="700" text-anchor="middle">ESP32-S</text>
+<text x="2800" y="547" font-size="20" fill="#233b51" font-weight="400" text-anchor="middle">AI THINKER</text>
+<circle cx="2560" cy="340" r="6" fill="white" stroke="#9aaab5" stroke-width="2.5"/>
+<text x="2578" y="348" font-size="21" fill="#9aaab5" font-weight="700" text-anchor="start">IO4</text>
+<circle cx="3040" cy="340" r="6" fill="white" stroke="#9aaab5" stroke-width="2.5"/>
+<text x="3022" y="348" font-size="21" fill="#9aaab5" font-weight="700" text-anchor="end">GND</text>
+<circle cx="2560" cy="390" r="6" fill="white" stroke="#9aaab5" stroke-width="2.5"/>
+<text x="2578" y="398" font-size="21" fill="#9aaab5" font-weight="700" text-anchor="start">IO2</text>
+<circle cx="3040" cy="390" r="6" fill="white" stroke="#9aaab5" stroke-width="2.5"/>
+<text x="3022" y="398" font-size="21" fill="#9aaab5" font-weight="700" text-anchor="end">U0T</text>
+<circle cx="2560" cy="440" r="6" fill="white" stroke="#9aaab5" stroke-width="2.5"/>
+<text x="2578" y="448" font-size="21" fill="#9aaab5" font-weight="700" text-anchor="start">IO14</text>
+<circle cx="3040" cy="440" r="6" fill="white" stroke="#9aaab5" stroke-width="2.5"/>
+<text x="3022" y="448" font-size="21" fill="#9aaab5" font-weight="700" text-anchor="end">U0R</text>
+<circle cx="2560" cy="490" r="6" fill="white" stroke="#9aaab5" stroke-width="2.5"/>
+<text x="2578" y="498" font-size="21" fill="#9aaab5" font-weight="700" text-anchor="start">IO15</text>
+<circle cx="3040" cy="490" r="6" fill="white" stroke="#9aaab5" stroke-width="2.5"/>
+<text x="3022" y="498" font-size="21" fill="#9aaab5" font-weight="700" text-anchor="end">VCC</text>
+<circle cx="2560" cy="540" r="6" fill="white" stroke="#9aaab5" stroke-width="2.5"/>
+<text x="2578" y="548" font-size="21" fill="#9aaab5" font-weight="700" text-anchor="start">IO13</text>
+<circle cx="3040" cy="540" r="6" fill="white" stroke="#9aaab5" stroke-width="2.5"/>
+<text x="3022" y="548" font-size="21" fill="#9aaab5" font-weight="700" text-anchor="end">GND</text>
+<circle cx="2560" cy="590" r="6" fill="white" stroke="#9aaab5" stroke-width="2.5"/>
+<text x="2578" y="598" font-size="21" fill="#9aaab5" font-weight="700" text-anchor="start">IO12</text>
+<circle cx="3040" cy="590" r="6" fill="white" stroke="#9aaab5" stroke-width="2.5"/>
+<text x="3022" y="598" font-size="21" fill="#9aaab5" font-weight="700" text-anchor="end">IO0</text>
+<circle cx="2560" cy="640" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="2578" y="648" font-size="21" fill="#536377" font-weight="700" text-anchor="start">GND</text>
+<circle cx="3040" cy="640" r="6" fill="white" stroke="#9aaab5" stroke-width="2.5"/>
+<text x="3022" y="648" font-size="21" fill="#9aaab5" font-weight="700" text-anchor="end">IO16</text>
+<circle cx="2560" cy="690" r="6" fill="white" stroke="#e37012" stroke-width="2.5"/>
+<text x="2578" y="698" font-size="21" fill="#e37012" font-weight="700" text-anchor="start">5V</text>
+<circle cx="3040" cy="690" r="6" fill="white" stroke="#9aaab5" stroke-width="2.5"/>
+<text x="3022" y="698" font-size="21" fill="#9aaab5" font-weight="700" text-anchor="end">3V3</text>
+<text x="2800" y="695" font-size="21" fill="#1266b4" font-weight="700" text-anchor="middle">IO0 ĐỂ HỞ KHI CHẠY</text>
+<text x="2800" y="737" font-size="20" fill="#d82b4e" font-weight="700" text-anchor="middle">VCC / 3V3: để trống</text>
+<text x="2800" y="791" font-size="21" fill="#233b51" font-weight="700" text-anchor="middle">RST</text>
+<text x="2590" y="1075" font-size="22" fill="#087e68" font-weight="700" text-anchor="middle">Camera đã nạp code; chỉ nối 5V và GND.</text>
+<path d="M980 300 H1850 V1900 H2100" fill="none" stroke="#f4f7fb" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M980 300 H1850 V1900 H2100" fill="none" stroke="#d82b4e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1850 1100 H2100" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1850 1100 H2100" fill="none" stroke="#d82b4e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1850" cy="1100" r="6" fill="#d82b4e"/>
+<circle cx="2100" cy="1100" r="6" fill="white" stroke="#d82b4e" stroke-width="2.5"/>
+<text x="2118" y="1108" font-size="23" fill="#d82b4e" font-weight="700" text-anchor="start">VM · 6 V</text>
+<circle cx="2100" cy="1900" r="6" fill="white" stroke="#d82b4e" stroke-width="2.5"/>
+<text x="2118" y="1908" font-size="21" fill="#d82b4e" font-weight="700" text-anchor="start">SUPPLY+</text>
+<path d="M980 600 H1660 V2740 H2100" fill="none" stroke="#f4f7fb" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M980 600 H1660 V2740 H2100" fill="none" stroke="#e37012" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1050 600 V720 H700 V1540 H540" fill="none" stroke="#f4f7fb" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1050 600 V720 H700 V1540 H540" fill="none" stroke="#e37012" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1050" cy="600" r="6" fill="#e37012"/>
+<path d="M980 400 H1020 V820 H1950 V2800" fill="none" stroke="#f4f7fb" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M980 400 H1020 V820 H1950 V2800" fill="none" stroke="#536377" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M980 700 H1020" fill="none" stroke="#f4f7fb" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M980 700 H1020" fill="none" stroke="#536377" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1020" cy="700" r="6" fill="#536377"/>
+<path d="M1020 820 H820 V3070 H1120" fill="none" stroke="#f4f7fb" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1020 820 H820 V3070 H1120" fill="none" stroke="#536377" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1020" cy="820" r="6" fill="#536377"/>
+<text x="677" y="900" font-size="24" fill="#e37012" font-weight="700" text-anchor="end">5 V</text>
+<text x="802" y="900" font-size="24" fill="#536377" font-weight="700" text-anchor="end">GND</text>
+<text x="963" y="873" font-size="24" fill="#8c44bd" font-weight="700" text-anchor="start">3V3</text>
+<text x="1683" y="935" font-size="24" fill="#e37012" font-weight="700" text-anchor="start">5 V</text>
+<text x="1827" y="935" font-size="24" fill="#d82b4e" font-weight="700" text-anchor="end">6 V</text>
+<text x="1974" y="935" font-size="24" fill="#536377" font-weight="700" text-anchor="start">GND</text>
+<path d="M610 300 V205 H1990 V300 H2030" fill="none" stroke="#f4f7fb" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M610 300 V205 H1990 V300 H2030" fill="none" stroke="#d82b4e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="610" cy="300" r="6" fill="#d82b4e"/>
+<text x="1170" y="245" font-size="23" fill="#d82b4e" font-weight="700" text-anchor="start">PIN 3S SAU CẦU CHÌ / CÔNG TẮC</text>
+<path d="M570 700 V785 H2010 V400 H2030" fill="none" stroke="#f4f7fb" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M570 700 V785 H2010 V400 H2030" fill="none" stroke="#536377" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="570" cy="700" r="6" fill="#536377"/>
+<text x="1180" y="770" font-size="22" fill="#536377" font-weight="700" text-anchor="start">IN− về âm pin / BMS</text>
+<path d="M2390 300 H2470 V690 H2560" fill="none" stroke="#f4f7fb" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2390 300 H2470 V690 H2560" fill="none" stroke="#e37012" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2390 400 H2420 V640 H2560" fill="none" stroke="#f4f7fb" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2390 400 H2420 V640 H2560" fill="none" stroke="#536377" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2470 690 V880 H3030" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2470 690 V880 H3030" fill="none" stroke="#e37012" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="2470" cy="690" r="6" fill="#e37012"/>
+<path d="M2420 640 V980 H3030" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2420 640 V980 H3030" fill="none" stroke="#536377" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="2420" cy="640" r="6" fill="#536377"/>
+<path d="M2680 880 V920.0 M2659 920.0 H2701" fill="none" stroke="#f4f7fb" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2680 880 V920.0 M2659 920.0 H2701" fill="none" stroke="#e37012" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2659 940.0 H2701 M2680 940.0 V980" fill="none" stroke="#f4f7fb" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2659 940.0 H2701 M2680 940.0 V980" fill="none" stroke="#536377" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="2680" cy="880" r="6" fill="#e37012"/>
+<circle cx="2680" cy="980" r="6" fill="#536377"/>
+<text x="2642" y="915.0" font-size="23" fill="#e37012" font-weight="700" text-anchor="start">+</text>
+<text x="2642" y="967.0" font-size="23" fill="#536377" font-weight="700" text-anchor="start">−</text>
+<text x="2680" y="1015" font-size="19" fill="#233b51" font-weight="700" text-anchor="middle">2200 µF / 25 V</text>
+<path d="M2950 880 V920.0 M2929 920.0 H2971" fill="none" stroke="#f4f7fb" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2950 880 V920.0 M2929 920.0 H2971" fill="none" stroke="#e37012" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2929 940.0 H2971 M2950 940.0 V980" fill="none" stroke="#f4f7fb" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2929 940.0 H2971 M2950 940.0 V980" fill="none" stroke="#536377" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="2950" cy="880" r="6" fill="#e37012"/>
+<circle cx="2950" cy="980" r="6" fill="#536377"/>
+<text x="2950" y="1015" font-size="19" fill="#233b51" font-weight="700" text-anchor="middle">104 = 100 nF</text>
+<text x="2680" y="1044" font-size="21" fill="#087e68" font-weight="700" text-anchor="middle">Mắc song song, sát chân 5V/GND camera.</text>
+<circle cx="2560" cy="640" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="2578" y="648" font-size="21" fill="#536377" font-weight="700" text-anchor="start">GND</text>
+<circle cx="2560" cy="690" r="6" fill="white" stroke="#e37012" stroke-width="2.5"/>
+<text x="2578" y="698" font-size="21" fill="#e37012" font-weight="700" text-anchor="start">5V</text>
+<path d="M700 975 H750 M810 975 H1040 V1130 H1120" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M700 975 H750 M810 975 H1040 V1130 H1120" fill="none" stroke="#e37012" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="12 10"/>
+<circle cx="700" cy="975" r="6" fill="#e37012"/>
+<path d="M750 975 L796 948" fill="none" stroke="#f4f7fb" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M750 975 L796 948" fill="none" stroke="#536377" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="810" cy="975" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="828" y="983" font-size="23" fill="#536377" font-weight="700" text-anchor="start"></text>
+<text x="850" y="941" font-size="23" fill="#e37012" font-weight="700" text-anchor="middle">J1 · dây tháo được</text>
+<circle cx="1120" cy="1130" r="6" fill="white" stroke="#e37012" stroke-width="2.5"/>
+<text x="1138" y="1138" font-size="23" fill="#e37012" font-weight="700" text-anchor="start">VIN / 5V · qua J1</text>
+<circle cx="1120" cy="3070" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="1138" y="3078" font-size="24" fill="#536377" font-weight="700" text-anchor="start">GND</text>
+<path d="M1120 1850 H940 V900 H1750 V1160 H2100" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1120 1850 H940 V900 H1750 V1160 H2100" fill="none" stroke="#8c44bd" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M940 1850 V2840 H540" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M940 1850 V2840 H540" fill="none" stroke="#8c44bd" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="940" cy="1850" r="6" fill="#8c44bd"/>
+<circle cx="1120" cy="1850" r="6" fill="white" stroke="#8c44bd" stroke-width="2.5"/>
+<text x="1138" y="1858" font-size="25" fill="#8c44bd" font-weight="700" text-anchor="start">3V3</text>
+<circle cx="2100" cy="1160" r="6" fill="white" stroke="#8c44bd" stroke-width="2.5"/>
+<text x="2118" y="1168" font-size="23" fill="#8c44bd" font-weight="700" text-anchor="start">VCC · 3V3</text>
+<path d="M1950 1680 H2100" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1950 1680 H2100" fill="none" stroke="#536377" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1950" cy="1680" r="6" fill="#536377"/>
+<path d="M1950 2120 H2100" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1950 2120 H2100" fill="none" stroke="#536377" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1950" cy="2120" r="6" fill="#536377"/>
+<path d="M1950 2200 H2100" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1950 2200 H2100" fill="none" stroke="#536377" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1950" cy="2200" r="6" fill="#536377"/>
+<circle cx="2100" cy="1680" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="2118" y="1688" font-size="22" fill="#536377" font-weight="700" text-anchor="start">Tất cả GND</text>
+<circle cx="2100" cy="2120" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="2118" y="2128" font-size="21" fill="#536377" font-weight="700" text-anchor="start">SUPPLY−</text>
+<circle cx="2100" cy="2200" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="2118" y="2208" font-size="21" fill="#536377" font-weight="700" text-anchor="start">GND tín hiệu</text>
+<path d="M1620 1240 H2100" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1620 1240 H2100" fill="none" stroke="#1266b4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1620" cy="1240" r="6" fill="white" stroke="#1266b4" stroke-width="2.5"/>
+<text x="1602" y="1248" font-size="25" fill="#1266b4" font-weight="700" text-anchor="end">GPIO18</text>
+<circle cx="2100" cy="1240" r="6" fill="white" stroke="#1266b4" stroke-width="2.5"/>
+<text x="2118" y="1248" font-size="23" fill="#1266b4" font-weight="700" text-anchor="start">PWMA</text>
+<path d="M1620 1300 H2100" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1620 1300 H2100" fill="none" stroke="#1266b4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1620" cy="1300" r="6" fill="white" stroke="#1266b4" stroke-width="2.5"/>
+<text x="1602" y="1308" font-size="25" fill="#1266b4" font-weight="700" text-anchor="end">GPIO21</text>
+<circle cx="2100" cy="1300" r="6" fill="white" stroke="#1266b4" stroke-width="2.5"/>
+<text x="2118" y="1308" font-size="23" fill="#1266b4" font-weight="700" text-anchor="start">AIN1</text>
+<path d="M1620 1360 H2100" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1620 1360 H2100" fill="none" stroke="#1266b4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1620" cy="1360" r="6" fill="white" stroke="#1266b4" stroke-width="2.5"/>
+<text x="1602" y="1368" font-size="25" fill="#1266b4" font-weight="700" text-anchor="end">GPIO22</text>
+<circle cx="2100" cy="1360" r="6" fill="white" stroke="#1266b4" stroke-width="2.5"/>
+<text x="2118" y="1368" font-size="23" fill="#1266b4" font-weight="700" text-anchor="start">AIN2</text>
+<path d="M1620 1420 H2100" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1620 1420 H2100" fill="none" stroke="#087e68" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1620" cy="1420" r="6" fill="white" stroke="#087e68" stroke-width="2.5"/>
+<text x="1602" y="1428" font-size="25" fill="#087e68" font-weight="700" text-anchor="end">GPIO19</text>
+<circle cx="2100" cy="1420" r="6" fill="white" stroke="#087e68" stroke-width="2.5"/>
+<text x="2118" y="1428" font-size="23" fill="#087e68" font-weight="700" text-anchor="start">PWMB</text>
+<path d="M1620 1480 H2100" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1620 1480 H2100" fill="none" stroke="#087e68" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1620" cy="1480" r="6" fill="white" stroke="#087e68" stroke-width="2.5"/>
+<text x="1602" y="1488" font-size="25" fill="#087e68" font-weight="700" text-anchor="end">GPIO23</text>
+<circle cx="2100" cy="1480" r="6" fill="white" stroke="#087e68" stroke-width="2.5"/>
+<text x="2118" y="1488" font-size="23" fill="#087e68" font-weight="700" text-anchor="start">BIN1</text>
+<path d="M1620 1540 H2100" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1620 1540 H2100" fill="none" stroke="#087e68" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1620" cy="1540" r="6" fill="white" stroke="#087e68" stroke-width="2.5"/>
+<text x="1602" y="1548" font-size="25" fill="#087e68" font-weight="700" text-anchor="end">GPIO25</text>
+<circle cx="2100" cy="1540" r="6" fill="white" stroke="#087e68" stroke-width="2.5"/>
+<text x="2118" y="1548" font-size="23" fill="#087e68" font-weight="700" text-anchor="start">BIN2</text>
+<path d="M1620 1600 H2100" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1620 1600 H2100" fill="none" stroke="#8c44bd" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1620" cy="1600" r="6" fill="white" stroke="#8c44bd" stroke-width="2.5"/>
+<text x="1602" y="1608" font-size="25" fill="#8c44bd" font-weight="700" text-anchor="end">GPIO26</text>
+<circle cx="2100" cy="1600" r="6" fill="white" stroke="#8c44bd" stroke-width="2.5"/>
+<text x="2118" y="1608" font-size="23" fill="#8c44bd" font-weight="700" text-anchor="start">STBY</text>
+<text x="2820" y="1215" font-size="24" fill="#1266b4" font-weight="700" text-anchor="middle">KÊNH A: 2 MOTOR CÙNG BÊN</text>
+<path d="M2430 1270 H2480 V1240 H3210" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2430 1270 H2480 V1240 H3210" fill="none" stroke="#1266b4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2430 1340 H2520 V1420 H3210" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2430 1340 H2520 V1420 H3210" fill="none" stroke="#1266b4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="2430" cy="1270" r="6" fill="white" stroke="#1266b4" stroke-width="2.5"/>
+<text x="2412" y="1278" font-size="21" fill="#1266b4" font-weight="700" text-anchor="end">AO1</text>
+<circle cx="2430" cy="1340" r="6" fill="white" stroke="#1266b4" stroke-width="2.5"/>
+<text x="2412" y="1348" font-size="21" fill="#1266b4" font-weight="700" text-anchor="end">AO2</text>
+<path d="M2620 1240 V1330.0 H2652" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2620 1240 V1330.0 H2652" fill="none" stroke="#1266b4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2728 1330.0 H2760 V1420" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2728 1330.0 H2760 V1420" fill="none" stroke="#1266b4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="2620" cy="1240" r="6" fill="#1266b4"/>
+<circle cx="2760" cy="1420" r="6" fill="#1266b4"/>
+<circle cx="2690" cy="1330.0" r="38" fill="white" stroke="#1266b4" stroke-width="3"/>
+<text x="2690" y="1340.0" font-size="29" fill="#1266b4" font-weight="700" text-anchor="middle">M1</text>
+<path d="M3030 1240 V1330.0 H3062" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M3030 1240 V1330.0 H3062" fill="none" stroke="#1266b4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M3138 1330.0 H3170 V1420" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M3138 1330.0 H3170 V1420" fill="none" stroke="#1266b4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="3030" cy="1240" r="6" fill="#1266b4"/>
+<circle cx="3170" cy="1420" r="6" fill="#1266b4"/>
+<circle cx="3100" cy="1330.0" r="38" fill="white" stroke="#1266b4" stroke-width="3"/>
+<text x="3100" y="1340.0" font-size="29" fill="#1266b4" font-weight="700" text-anchor="middle">M2</text>
+<text x="2820" y="1475" font-size="24" fill="#087e68" font-weight="700" text-anchor="middle">KÊNH B: 2 MOTOR CÙNG BÊN</text>
+<path d="M2430 1500 H2480 V1500 H3210" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2430 1500 H2480 V1500 H3210" fill="none" stroke="#087e68" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2430 1570 H2520 V1680 H3210" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2430 1570 H2520 V1680 H3210" fill="none" stroke="#087e68" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="2430" cy="1500" r="6" fill="white" stroke="#087e68" stroke-width="2.5"/>
+<text x="2412" y="1508" font-size="21" fill="#087e68" font-weight="700" text-anchor="end">BO1</text>
+<circle cx="2430" cy="1570" r="6" fill="white" stroke="#087e68" stroke-width="2.5"/>
+<text x="2412" y="1578" font-size="21" fill="#087e68" font-weight="700" text-anchor="end">BO2</text>
+<path d="M2620 1500 V1590.0 H2652" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2620 1500 V1590.0 H2652" fill="none" stroke="#087e68" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2728 1590.0 H2760 V1680" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2728 1590.0 H2760 V1680" fill="none" stroke="#087e68" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="2620" cy="1500" r="6" fill="#087e68"/>
+<circle cx="2760" cy="1680" r="6" fill="#087e68"/>
+<circle cx="2690" cy="1590.0" r="38" fill="white" stroke="#087e68" stroke-width="3"/>
+<text x="2690" y="1600.0" font-size="29" fill="#087e68" font-weight="700" text-anchor="middle">M3</text>
+<path d="M3030 1500 V1590.0 H3062" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M3030 1500 V1590.0 H3062" fill="none" stroke="#087e68" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M3138 1590.0 H3170 V1680" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M3138 1590.0 H3170 V1680" fill="none" stroke="#087e68" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="3030" cy="1500" r="6" fill="#087e68"/>
+<circle cx="3170" cy="1680" r="6" fill="#087e68"/>
+<circle cx="3100" cy="1590.0" r="38" fill="white" stroke="#087e68" stroke-width="3"/>
+<text x="3100" y="1600.0" font-size="29" fill="#087e68" font-weight="700" text-anchor="middle">M4</text>
+<text x="2830" y="1748" font-size="21" fill="#233b51" font-weight="400" text-anchor="middle">Motor 3–6 V. Quay ngược: đảo hai dây riêng motor đó.</text>
+<path d="M1620 1980 H2100" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1620 1980 H2100" fill="none" stroke="#1266b4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1620" cy="1980" r="6" fill="white" stroke="#1266b4" stroke-width="2.5"/>
+<text x="1602" y="1988" font-size="25" fill="#1266b4" font-weight="700" text-anchor="end">GPIO17 / TX2</text>
+<circle cx="2100" cy="1980" r="6" fill="white" stroke="#1266b4" stroke-width="2.5"/>
+<text x="2118" y="1988" font-size="23" fill="#1266b4" font-weight="700" text-anchor="start">SIG · 3V3</text>
+<path d="M1800 1980 V2025" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1800 1980 V2025" fill="none" stroke="#1266b4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1800" cy="1980" r="6" fill="#1266b4"/>
+<rect x="1788" y="2025" width="24" height="80" rx="2" fill="#fff" stroke="#1266b4" stroke-width="2"/>
+<text x="1825" y="2073.0" font-size="21" fill="#1266b4" font-weight="700" text-anchor="start">10 kΩ</text>
+<path d="M1800 2105 V2270 H1950 V2200" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1800 2105 V2270 H1950 V2200" fill="none" stroke="#536377" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1950" cy="2200" r="6" fill="#536377"/>
+<text x="2265" y="2070" font-size="22" fill="#233b51" font-weight="400" text-anchor="middle">Module kích HIGH</text>
+<path d="M2430 1940 H3000" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2430 1940 H3000" fill="none" stroke="#d82b4e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2430 2140 H3000" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2430 2140 H3000" fill="none" stroke="#087e68" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="2430" cy="1940" r="6" fill="white" stroke="#d82b4e" stroke-width="2.5"/>
+<text x="2412" y="1948" font-size="21" fill="#d82b4e" font-weight="700" text-anchor="end">LOAD+</text>
+<circle cx="2430" cy="2140" r="6" fill="white" stroke="#087e68" stroke-width="2.5"/>
+<text x="2412" y="2148" font-size="21" fill="#087e68" font-weight="700" text-anchor="end">LOAD−</text>
+<circle cx="3000" cy="1940" r="6" fill="white" stroke="#d82b4e" stroke-width="2.5"/>
+<text x="3018" y="1948" font-size="25" fill="#d82b4e" font-weight="700" text-anchor="start">+</text>
+<circle cx="3000" cy="2140" r="6" fill="white" stroke="#087e68" stroke-width="2.5"/>
+<text x="3018" y="2148" font-size="25" fill="#087e68" font-weight="700" text-anchor="start">−</text>
+<path d="M2690 1940 V2021.0 M2672 2021.0 H2708" fill="none" stroke="#f4f7fb" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2690 1940 V2021.0 M2672 2021.0 H2708" fill="none" stroke="#d82b4e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2672 2062.0 H2708 L2690 2028.0 Z" fill="white" stroke="#536377" stroke-width="3"/>
+<path d="M2690 2062.0 V2140" fill="none" stroke="#f4f7fb" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2690 2062.0 V2140" fill="none" stroke="#087e68" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="2690" cy="1940" r="6" fill="#d82b4e"/>
+<circle cx="2690" cy="2140" r="6" fill="#087e68"/>
+<text x="2720" y="2018.0" font-size="18" fill="#d82b4e" font-weight="700" text-anchor="start">K · có vạch</text>
+<text x="2720" y="2068.0" font-size="18" fill="#087e68" font-weight="700" text-anchor="start">A</text>
+<text x="2715" y="2222" font-size="22" fill="#233b51" font-weight="700" text-anchor="middle">D1: diode bảo vệ, K có vạch về bơm(+)</text>
+<text x="2690" y="2261" font-size="22" fill="#087e68" font-weight="700" text-anchor="middle">LOAD− không nối thêm với GND.</text>
+<path d="M1620 2410 H2100" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1620 2410 H2100" fill="none" stroke="#1266b4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1620" cy="2410" r="6" fill="white" stroke="#1266b4" stroke-width="2.5"/>
+<text x="1602" y="2418" font-size="25" fill="#1266b4" font-weight="700" text-anchor="end">GPIO13</text>
+<circle cx="2100" cy="2410" r="6" fill="white" stroke="#1266b4" stroke-width="2.5"/>
+<text x="2118" y="2418" font-size="23" fill="#1266b4" font-weight="700" text-anchor="start">SIG · cam / vàng</text>
+<path d="M1660 2470 H2100" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1660 2470 H2100" fill="none" stroke="#e37012" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1660" cy="2470" r="6" fill="#e37012"/>
+<circle cx="2100" cy="2470" r="6" fill="white" stroke="#e37012" stroke-width="2.5"/>
+<text x="2118" y="2478" font-size="23" fill="#e37012" font-weight="700" text-anchor="start">V+ · dây đỏ</text>
+<path d="M1950 2530 H2100" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1950 2530 H2100" fill="none" stroke="#536377" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1950" cy="2530" r="6" fill="#536377"/>
+<circle cx="2100" cy="2530" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="2118" y="2538" font-size="23" fill="#536377" font-weight="700" text-anchor="start">GND · nâu / đen</text>
+<path d="M1620 2680 H2100" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1620 2680 H2100" fill="none" stroke="#1266b4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1620" cy="2680" r="6" fill="white" stroke="#1266b4" stroke-width="2.5"/>
+<text x="1602" y="2688" font-size="25" fill="#1266b4" font-weight="700" text-anchor="end">GPIO14</text>
+<circle cx="2100" cy="2680" r="6" fill="white" stroke="#1266b4" stroke-width="2.5"/>
+<text x="2118" y="2688" font-size="23" fill="#1266b4" font-weight="700" text-anchor="start">SIG · cam / vàng</text>
+<path d="M1660 2740 H2100" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1660 2740 H2100" fill="none" stroke="#e37012" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1660" cy="2740" r="6" fill="#e37012"/>
+<circle cx="2100" cy="2740" r="6" fill="white" stroke="#e37012" stroke-width="2.5"/>
+<text x="2118" y="2748" font-size="23" fill="#e37012" font-weight="700" text-anchor="start">V+ · dây đỏ</text>
+<path d="M1950 2800 H2100" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1950 2800 H2100" fill="none" stroke="#536377" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1950" cy="2800" r="6" fill="#536377"/>
+<circle cx="2100" cy="2800" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="2118" y="2808" font-size="23" fill="#536377" font-weight="700" text-anchor="start">GND · nâu / đen</text>
+<path d="M700 1160 H540" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M700 1160 H540" fill="none" stroke="#e37012" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="700" cy="1160" r="6" fill="#e37012"/>
+<circle cx="540" cy="1160" r="6" fill="white" stroke="#e37012" stroke-width="2.5"/>
+<text x="522" y="1168" font-size="24" fill="#e37012" font-weight="700" text-anchor="end">VCC · 5 V</text>
+<path d="M540 1220 H1120" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M540 1220 H1120" fill="none" stroke="#1266b4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="540" cy="1220" r="6" fill="white" stroke="#1266b4" stroke-width="2.5"/>
+<text x="522" y="1228" font-size="24" fill="#1266b4" font-weight="700" text-anchor="end">TRIG</text>
+<circle cx="1120" cy="1220" r="6" fill="white" stroke="#1266b4" stroke-width="2.5"/>
+<text x="1138" y="1228" font-size="25" fill="#1266b4" font-weight="700" text-anchor="start">GPIO32</text>
+<path d="M540 1280 H565 M635 1280 H715 M785 1280 H1120" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M540 1280 H565 M635 1280 H715 M785 1280 H1120" fill="none" stroke="#1266b4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="565" y="1268" width="70" height="24" rx="2" fill="#fff" stroke="#1266b4" stroke-width="2"/>
+<text x="600.0" y="1255" font-size="21" fill="#1266b4" font-weight="700" text-anchor="middle">1 kΩ</text>
+<rect x="715" y="1268" width="70" height="24" rx="2" fill="#fff" stroke="#1266b4" stroke-width="2"/>
+<text x="750.0" y="1255" font-size="21" fill="#1266b4" font-weight="700" text-anchor="middle">470 Ω</text>
+<circle cx="540" cy="1280" r="6" fill="white" stroke="#1266b4" stroke-width="2.5"/>
+<text x="522" y="1288" font-size="24" fill="#1266b4" font-weight="700" text-anchor="end">ECHO</text>
+<circle cx="1120" cy="1280" r="6" fill="white" stroke="#1266b4" stroke-width="2.5"/>
+<text x="1138" y="1288" font-size="25" fill="#1266b4" font-weight="700" text-anchor="start">GPIO33</text>
+<path d="M1040 1280 V1310" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1040 1280 V1310" fill="none" stroke="#1266b4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1040" cy="1280" r="6" fill="#1266b4"/>
+<rect x="1028" y="1310" width="24" height="65" rx="2" fill="#fff" stroke="#1266b4" stroke-width="2"/>
+<text x="1065" y="1350.5" font-size="21" fill="#1266b4" font-weight="700" text-anchor="start">2 kΩ</text>
+<path d="M1040 1375 V1420 H820" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1040 1375 V1420 H820" fill="none" stroke="#536377" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="820" cy="1420" r="6" fill="#536377"/>
+<path d="M820 1350 H540" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M820 1350 H540" fill="none" stroke="#536377" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="820" cy="1350" r="6" fill="#536377"/>
+<circle cx="540" cy="1350" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="522" y="1358" font-size="24" fill="#536377" font-weight="700" text-anchor="end">GND</text>
+<text x="884" y="1456" font-size="20" fill="#1266b4" font-weight="700" text-anchor="middle">ECHO: điểm vào ESP32 ≈ 2,88 V</text>
+<circle cx="540" cy="1540" r="6" fill="white" stroke="#e37012" stroke-width="2.5"/>
+<text x="522" y="1548" font-size="24" fill="#e37012" font-weight="700" text-anchor="end">VCC · 5 V</text>
+<path d="M540 1610 H600 M680 1610 H1120" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M540 1610 H600 M680 1610 H1120" fill="none" stroke="#087e68" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="600" y="1598" width="80" height="24" rx="2" fill="#fff" stroke="#087e68" stroke-width="2"/>
+<text x="640.0" y="1585" font-size="21" fill="#087e68" font-weight="700" text-anchor="middle">10 kΩ</text>
+<circle cx="540" cy="1610" r="6" fill="white" stroke="#087e68" stroke-width="2.5"/>
+<text x="522" y="1618" font-size="24" fill="#087e68" font-weight="700" text-anchor="end">AO</text>
+<circle cx="1120" cy="1610" r="6" fill="white" stroke="#087e68" stroke-width="2.5"/>
+<text x="1138" y="1618" font-size="25" fill="#087e68" font-weight="700" text-anchor="start">GPIO35</text>
+<path d="M1040 1610 V1650" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1040 1610 V1650" fill="none" stroke="#087e68" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1040" cy="1610" r="6" fill="#087e68"/>
+<rect x="1028" y="1650" width="24" height="60" rx="2" fill="#fff" stroke="#087e68" stroke-width="2"/>
+<text x="1065" y="1688.0" font-size="21" fill="#087e68" font-weight="700" text-anchor="start">10k</text>
+<path d="M1040 1710 V1730" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1040 1710 V1730" fill="none" stroke="#087e68" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1028" y="1730" width="24" height="60" rx="2" fill="#fff" stroke="#087e68" stroke-width="2"/>
+<text x="1065" y="1768.0" font-size="21" fill="#087e68" font-weight="700" text-anchor="start">2k</text>
+<path d="M1040 1790 V1810 H820" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1040 1790 V1810 H820" fill="none" stroke="#536377" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="820" cy="1810" r="6" fill="#536377"/>
+<path d="M820 1750 H540" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M820 1750 H540" fill="none" stroke="#536377" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="820" cy="1750" r="6" fill="#536377"/>
+<circle cx="540" cy="1750" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="522" y="1758" font-size="24" fill="#536377" font-weight="700" text-anchor="end">GND</text>
+<circle cx="540" cy="1680" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="522" y="1688" font-size="23" fill="#536377" font-weight="700" text-anchor="end">DO · để trống</text>
+<path d="M900 1610 V1710 M881 1710 H919" fill="none" stroke="#f4f7fb" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M900 1610 V1710 M881 1710 H919" fill="none" stroke="#087e68" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="12 10"/>
+<path d="M881 1730 H919 M900 1730 V1810" fill="none" stroke="#f4f7fb" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M881 1730 H919 M900 1730 V1810" fill="none" stroke="#536377" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="12 10"/>
+<circle cx="900" cy="1610" r="6" fill="#087e68"/>
+<circle cx="900" cy="1810" r="6" fill="#536377"/>
+<text x="878" y="1750" font-size="19" fill="#087e68" font-weight="700" text-anchor="end">104 thêm</text>
+<text x="878" y="1780" font-size="19" fill="#087e68" font-weight="400" text-anchor="end">nếu còn</text>
+<text x="770" y="1882" font-size="20" fill="#087e68" font-weight="700" text-anchor="middle">MQ-2: điểm vào ESP32 ≈ 2,73 V</text>
+<path d="M940 1900 H540" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M940 1900 H540" fill="none" stroke="#8c44bd" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="940" cy="1900" r="6" fill="#8c44bd"/>
+<circle cx="540" cy="1900" r="6" fill="white" stroke="#8c44bd" stroke-width="2.5"/>
+<text x="522" y="1908" font-size="24" fill="#8c44bd" font-weight="700" text-anchor="end">VCC · 3V3</text>
+<path d="M820 1960 H540" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M820 1960 H540" fill="none" stroke="#536377" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="820" cy="1960" r="6" fill="#536377"/>
+<circle cx="540" cy="1960" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="522" y="1968" font-size="24" fill="#536377" font-weight="700" text-anchor="end">GND</text>
+<path d="M540 2020 H1120" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M540 2020 H1120" fill="none" stroke="#087e68" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="540" cy="2020" r="6" fill="white" stroke="#087e68" stroke-width="2.5"/>
+<text x="522" y="2028" font-size="24" fill="#087e68" font-weight="700" text-anchor="end">AO</text>
+<circle cx="1120" cy="2020" r="6" fill="white" stroke="#087e68" stroke-width="2.5"/>
+<text x="1138" y="2028" font-size="25" fill="#087e68" font-weight="700" text-anchor="start">GPIO39 / VN</text>
+<circle cx="540" cy="2070" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="522" y="2078" font-size="23" fill="#536377" font-weight="700" text-anchor="end">DO · để trống</text>
+<path d="M940 2200 H540" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M940 2200 H540" fill="none" stroke="#8c44bd" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="940" cy="2200" r="6" fill="#8c44bd"/>
+<circle cx="540" cy="2200" r="6" fill="white" stroke="#8c44bd" stroke-width="2.5"/>
+<text x="522" y="2208" font-size="24" fill="#8c44bd" font-weight="700" text-anchor="end">VCC · 3V3</text>
+<path d="M820 2260 H540" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M820 2260 H540" fill="none" stroke="#536377" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="820" cy="2260" r="6" fill="#536377"/>
+<circle cx="540" cy="2260" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="522" y="2268" font-size="24" fill="#536377" font-weight="700" text-anchor="end">GND</text>
+<path d="M540 2320 H1120" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M540 2320 H1120" fill="none" stroke="#087e68" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="540" cy="2320" r="6" fill="white" stroke="#087e68" stroke-width="2.5"/>
+<text x="522" y="2328" font-size="24" fill="#087e68" font-weight="700" text-anchor="end">AO</text>
+<circle cx="1120" cy="2320" r="6" fill="white" stroke="#087e68" stroke-width="2.5"/>
+<text x="1138" y="2328" font-size="25" fill="#087e68" font-weight="700" text-anchor="start">GPIO36 / VP</text>
+<circle cx="540" cy="2370" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="522" y="2378" font-size="23" fill="#536377" font-weight="700" text-anchor="end">DO · để trống</text>
+<path d="M940 2500 H540" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M940 2500 H540" fill="none" stroke="#8c44bd" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="940" cy="2500" r="6" fill="#8c44bd"/>
+<circle cx="540" cy="2500" r="6" fill="white" stroke="#8c44bd" stroke-width="2.5"/>
+<text x="522" y="2508" font-size="24" fill="#8c44bd" font-weight="700" text-anchor="end">VCC · 3V3</text>
+<path d="M820 2560 H540" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M820 2560 H540" fill="none" stroke="#536377" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="820" cy="2560" r="6" fill="#536377"/>
+<circle cx="540" cy="2560" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="522" y="2568" font-size="24" fill="#536377" font-weight="700" text-anchor="end">GND</text>
+<path d="M540 2620 H1120" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M540 2620 H1120" fill="none" stroke="#087e68" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="540" cy="2620" r="6" fill="white" stroke="#087e68" stroke-width="2.5"/>
+<text x="522" y="2628" font-size="24" fill="#087e68" font-weight="700" text-anchor="end">AO</text>
+<circle cx="1120" cy="2620" r="6" fill="white" stroke="#087e68" stroke-width="2.5"/>
+<text x="1138" y="2628" font-size="25" fill="#087e68" font-weight="700" text-anchor="start">GPIO34</text>
+<circle cx="540" cy="2670" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="522" y="2678" font-size="23" fill="#536377" font-weight="700" text-anchor="end">DO · để trống</text>
+<circle cx="540" cy="2840" r="6" fill="white" stroke="#8c44bd" stroke-width="2.5"/>
+<text x="522" y="2848" font-size="24" fill="#8c44bd" font-weight="700" text-anchor="end">VCC / (+) · 3V3</text>
+<path d="M540 2910 H1120" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M540 2910 H1120" fill="none" stroke="#1266b4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="540" cy="2910" r="6" fill="white" stroke="#1266b4" stroke-width="2.5"/>
+<text x="522" y="2918" font-size="24" fill="#1266b4" font-weight="700" text-anchor="end">I/O · SIG / S</text>
+<circle cx="1120" cy="2910" r="6" fill="white" stroke="#1266b4" stroke-width="2.5"/>
+<text x="1138" y="2918" font-size="25" fill="#1266b4" font-weight="700" text-anchor="start">GPIO27</text>
+<path d="M820 2980 H540" fill="none" stroke="#f4f7fb" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M820 2980 H540" fill="none" stroke="#536377" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="820" cy="2980" r="6" fill="#536377"/>
+<circle cx="540" cy="2980" r="6" fill="white" stroke="#536377" stroke-width="2.5"/>
+<text x="522" y="2988" font-size="24" fill="#536377" font-weight="700" text-anchor="end">GND / (−)</text>
+<text x="295" y="3032" font-size="22" fill="#1266b4" font-weight="700" text-anchor="middle">LOW kêu · HIGH tắt</text>
+<text x="1370" y="1735" font-size="24" fill="#e37012" font-weight="700" text-anchor="middle">Cắm USB: THÁO J1.</text>
+<text x="1370" y="1775" font-size="23" fill="#e37012" font-weight="700" text-anchor="middle">Chạy pin: rút USB, nối J1.</text>
+<text x="1370" y="2155" font-size="23" fill="#233b51" font-weight="400" text-anchor="middle">Chân sắp theo đường dây.</text>
+<text x="1370" y="2193" font-size="23" fill="#233b51" font-weight="400" text-anchor="middle">Tìm đúng chữ trên bo thật.</text>
+<text x="1370" y="2231" font-size="23" fill="#233b51" font-weight="400" text-anchor="middle">GPIO39 = VN; GPIO36 = VP.</text>
+<text x="1370" y="2269" font-size="23" fill="#233b51" font-weight="400" text-anchor="middle">GPIO17 thường ghi TX2.</text>
+<text x="1370" y="2750" font-size="22" fill="#233b51" font-weight="400" text-anchor="middle">Nguồn servo lấy từ XL4015 #1,</text>
+<text x="1370" y="2788" font-size="22" fill="#233b51" font-weight="400" text-anchor="middle">không lấy từ chân 3V3.</text>
+<rect x="2100" y="2920" width="1120" height="180" rx="16" fill="#fff2d9" stroke="#dfac36" stroke-width="2"/>
+<text x="2125" y="2960" font-size="23" fill="#805000" font-weight="700" text-anchor="start">Dây nguồn motor / bơm về thẳng XL4016 OUT±.</text>
+<text x="2125" y="2995" font-size="23" fill="#805000" font-weight="400" text-anchor="start">Servo / cảm biến: XL4015 #1. Camera: XL4015 #2 riêng.</text>
+<text x="2125" y="3030" font-size="23" fill="#805000" font-weight="400" text-anchor="start">Dây camera về thẳng OUT± của XL4015 #2; không qua servo.</text>
+<text x="2125" y="3065" font-size="23" fill="#805000" font-weight="400" text-anchor="start">GND chung tại nguồn; KHÔNG nối các đầu OUT+ với nhau.</text>
+<rect x="45" y="3150" width="3210" height="265" rx="16" fill="#fff2d9" stroke="#dfac36" stroke-width="2"/>
+<text x="65" y="3190" font-size="24" fill="#805000" font-weight="700" text-anchor="start">ĐẤU KHI ĐÃ TẮT PIN VÀ RÚT USB. Đo / chỉnh XL4016 = 6,0 V; CẢ HAI XL4015 = 5,0 V trước khi nối tải.</text>
+<text x="65" y="3228" font-size="24" fill="#805000" font-weight="700" text-anchor="start">J1: XL4015 #1 → VIN/5V ESP32. Dùng USB thì tháo J1. XL4015 #2 chỉ cấp camera; không nối hai OUT+ 5 V.</text>
+<text x="65" y="3266" font-size="24" fill="#805000" font-weight="400" text-anchor="start">Sơ đồ cho module CV thông thường có IN− / OUT− cùng GND. Nếu có CC / shunt âm, phải kiểm tra đường dòng trước khi ghép.</text>
+<text x="65" y="3304" font-size="24" fill="#805000" font-weight="400" text-anchor="start">Một TB6612 chịu tổng dòng 2 motor mỗi kênh: mức hoạt động 1 A/kênh khi VM ≥ 4,5 V; chưa xác nhận khả năng kéo tải lâu.</text>
+<text x="65" y="3342" font-size="24" fill="#805000" font-weight="400" text-anchor="start">Ba module dò lửa phải hỗ trợ 3,3 V. AO MQ-2 và ECHO HC-SR04 đi qua chia áp. Không nối AO/BO/LOAD− thêm xuống GND.</text>
+<text x="65" y="3380" font-size="24" fill="#805000" font-weight="400" text-anchor="start">Chỉ vẽ 1 tụ 2200µF và 1 tụ 104 tại camera. Tụ 104 cạnh MQ-2 là tụ bổ sung nếu còn. Chưa sửa/nạp code trong lần vẽ này.</text>
+<text x="45" y="3450" font-size="23" fill="#233b51" font-weight="400" text-anchor="start">Nguồn riêng có thể giảm sụt áp / nhiễu tải; chưa xác nhận nguyên nhân FPS thấp. Nhãn 5 A / 8 A không phải dòng thực đo. GPIO và code giữ nguyên.</text>
+</g></svg></main><footer>
+<p><strong>Cắm USB ESP32 → tháo dây J1 vào VIN/5V. Chạy pin → rút USB rồi nối lại J1.</strong> Giữ GND chung. Camera cấp vào chân ghi rõ 5V, IO0 để hở khi chạy; VCC của USB–TTL không nối song song với nguồn XL4015.</p>
+<p><strong>Ba đầu IN lấy từ pin 3S sau F1/SW1. Không nối chung hai OUT+ 5 V, không nối OUT+ 6 V vào camera.</strong> XL4015 không lấy đầu vào từ nhánh 5 V hoặc 6 V: dải đầu vào hoạt động của IC bắt đầu từ 8 V. Sơ đồ giả định module CV thông thường có IN−/OUT− cùng GND. Dây nguồn camera đi trực tiếp về OUT± XL4015 #2; dây motor/servo không đi qua dây cấp camera. Nếu module có shunt CC ở đường âm cần kiểm tra mạch thực tế trước khi nối chung.</p>
+<p>Cần điện trở: 3 × 10kΩ, 2 × 2kΩ, 1 × 1kΩ, 1 × 470Ω. MQ-2: AO → 10k → GPIO35; GPIO35 → 10k + 2k nối tiếp → GND. HC-SR04: ECHO → 1k + 470R → GPIO33; GPIO33 → 2k → GND. Một tụ 2200µF/25V và một tụ 104 mắc song song sát camera; 104 ở MQ-2 là một tụ bổ sung tùy chọn.</p>
+<p>Một TB6612 vẫn chịu tổng dòng hai motor/kênh, không tăng khả năng chịu dòng khi đổi nguồn. Datasheet: mức hoạt động 1 A/kênh khi VM ≥ 4,5 V; 1,2 A là giới hạn tuyệt đối trung bình, 3,2 A chỉ xung đơn 10 ms. Chưa xác nhận tải chạy lâu, tổng tải pin/BMS, dây, công tắc, hoặc trị số F1. Diode bơm cần phù hợp dòng/điện áp thực tế; không mắc diode đơn ngang motor đảo chiều.</p>
+<p><strong>Nguồn và FPS:</strong> bộ hạ áp riêng có thể giảm sụt áp/nhiễu từ nhánh servo. Chưa có số đo để kết luận nguồn gây FPS thấp, và ba bộ vẫn dùng chung pin/BMS. Sau khi đấu, so sánh cùng độ phân giải, chất lượng JPEG, điện thoại và vị trí Wi-Fi; chỉ mở một luồng xem. Đo 5 V ngay tại camera trong lúc hoạt động nếu có đồng hồ. Tụ không thay thế bộ hạ áp và không sửa được dây chập/tiếp xúc kém.</p>
+<p><strong>Code và GPIO giữ nguyên.</strong> Cập nhật code 27/10: ESP32 chính trên COM10 chạy SENSOR_SERVO_BENCH_V2, bỏ tự ngắt còi/servo theo thời gian. Đã thử còi giữ báo 6495 ms đến STOP và đang dừng; nhánh 5 V ngoài chưa xác nhận bật. Servo dưới chờ xác định loại, không tự quay. Việc đo camera/FPS vẫn chưa thực hiện trong lần sửa sơ đồ nguồn. Sửa sơ đồ không tự nạp code hoặc chạy tải. <a href="so-do-mach-tong-day-du-esp32-cam-bom-4-motor-cam-bien.md">Bảng chân nối và hướng dẫn kiểm tra</a>.</p>
+<p>Datasheet: <a href="https://www.xlsemi.com/datasheet/XL4015-EN.pdf">XL4015</a> · <a href="https://www.xlsemi.com/datasheet/XL4016-EN.pdf">XL4016</a> · <a href="https://toshiba.semicon-storage.com/info/datasheet_en_20141001.pdf?did=10660">TB6612FNG</a> · <a href="https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html">ESP32 power</a>.</p>
+</footer><script>const s=document.querySelector('#canvas svg');let pct=100;function fit(){pct=100;s.style.width='100%'}function zoom(k){pct=Math.min(500,Math.max(40,pct*k));s.style.width=pct+'%'}function actual(){pct=3300/document.querySelector('#canvas').clientWidth*100;s.style.width='3300px'}</script></body></html>

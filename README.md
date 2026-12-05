@@ -57,6 +57,37 @@
 
 Có thể chỉnh các số trên trong `app/robot_profile.json` mà không cần nạp lại firmware: `aim_point`, `spray_range_cm`, `patrol_mode` (0 = đứng yên, 1 = chỉ xoay nhìn, 2 = xoay và đi).
 
+## 📈 Tiến độ
+
+*Cập nhật 05/12/2026 · firmware V5.28 · app V2.26*
+
+| Hạng mục | Trạng thái |
+|---|---|
+| Lái tay qua Wi-Fi bằng bàn phím hoặc tay cầm, xem camera trực tiếp | ✅ Chạy trên xe thật |
+| Nhận diện lửa: YOLO + màu, 3 mắt hồng ngoại, cảm biến khói MQ-2 | ✅ Chạy trên xe thật |
+| Bơm tay, mồi ống, dừng khẩn, tắt tải khi mất kết nối | ✅ Chạy trên xe thật |
+| AUTO: căn thân, tiến, phun, ảnh xác nhận hết lửa | ✅ Đã tự dập tắt lửa trên xe thật (V5.27, 05/12) |
+| Tâm vòi lệch, tầm phun 46–60 cm, lùi liền một mạch | 🧪 V5.28 đạt mô phỏng, chưa nạp lên xe |
+| Tuần tra khi không có lửa | 🧪 V5.28 đạt mô phỏng, chưa thử trên xe |
+| Mất Wi-Fi giữa chừng (video 18:23, khoảng phút 4:45) | 🔍 Chưa rõ nguyên nhân. Chỉ nối lại được sau khi ESP32 khởi động lại, nghi do nguồn |
+
+```mermaid
+timeline
+    title Hành trình phát triển
+    Cuối 10/2026 : Thử bơm, motor, ESP32-CAM : Sơ đồ mạch tổng : Bắt đầu lõi fire_core
+    11/2026 : Wi-Fi và nhận diện YOLO + màu : Mô phỏng HIL V5.8–V5.9 : AUTO V5.15–V5.17 trên xe bốn bánh
+    01–03/12/2026 : V5.18–V5.25 sửa theo video xe thật
+    05/12/2026 : V5.27 tự dập tắt lửa thật : V5.28 tâm vòi, lùi liền mạch, tuần tra
+```
+
+**Việc tiếp theo**
+
+1. Nạp V5.28 rồi thử tâm vòi, tầm phun 46–60 cm và lùi từ 18 cm.
+2. Thử tuần tra ở chỗ rộng, đứng gần để bấm DỪNG KHẨN.
+3. Đo điện áp nguồn lúc bơm và motor chạy để tìm nguyên nhân mất Wi-Fi.
+
+Chi tiết từng phiên bản, từ V5.10 / V2.2 tới bản hiện tại, nằm trong [CHANGELOG.md](CHANGELOG.md).
+
 ## 🧠 Cách xe ra quyết định
 
 Xe cần **ít nhất hai nguồn bằng chứng** (camera, hồng ngoại, khói) mới lăn bánh tới lửa. Bơm chỉ chạy khi xe đã đứng yên, tâm vòi trùng lửa và siêu âm báo đúng tầm phun.
@@ -110,18 +141,36 @@ Một số cơ chế an toàn:
 
 | Bộ phận | Chân ESP32 chính |
 |---|---|
-| Driver bánh TB6612FNG | PWMA 18 · AIN1 21 · AIN2 22 · PWMB 19 · BIN1 23 · BIN2 25 · STBY 26 |
-| Bơm nước (qua MOSFET) | GPIO 17 |
-| Servo đế / servo nghiêng | GPIO 13 / GPIO 14 |
-| Hồng ngoại lửa trái · giữa · phải | GPIO 39 · 36 · 34 |
+| Driver TB6612FNG cho 4 motor (mỗi kênh 2 motor cùng bên) | PWMA 18 · AIN1 21 · AIN2 22 · PWMB 19 · BIN1 23 · BIN2 25 · STBY 26 |
+| Bơm RS365 (qua module MOSFET) | GPIO 17 |
+| Servo MG90 quay ngang / nâng hạ | GPIO 13 / GPIO 14 |
+| Hồng ngoại lửa LM393 trái · giữa · phải | GPIO 39 · 36 · 34 |
 | Cảm biến khói MQ-2 (chia áp) | GPIO 35 |
 | Siêu âm HC-SR04 | TRIG 32 · ECHO 33 (chia áp) |
-| Còi | GPIO 27 |
+| Còi MH-FMD | GPIO 27 |
 | Camera | ESP32-CAM AI Thinker, gửi hình riêng qua Wi-Fi |
 
 Vòi gắn cố định trên thân xe. Camera đặt ở góc trước bên phải. Xe chỉ có một cảm biến siêu âm phía trước, không có encoder và không có cảm biến phía sau.
 
 <br clear="right">
+
+### Nguồn điện và sơ đồ mạch tổng
+
+Pin 3S (9–12,6 V) đi qua cầu chì F1 và công tắc SW1, rồi chia ra ba bộ hạ áp:
+
+| Bộ hạ áp | Điện áp | Cấp cho |
+|---|---|---|
+| XL4016 | 6,0 V | Bơm RS365 và 4 motor (VM của TB6612FNG) |
+| XL4015 #1 | 5,0 V | ESP32 chính (qua J1), servo, cảm biến |
+| XL4015 #2 | 5,0 V | Chỉ ESP32-CAM, kèm tụ 2200 µF + 104 sát camera |
+
+<p align="center">
+  <a href="docs/hardware/so_do_mach_tong.svg"><img src="docs/hardware/so_do_mach_tong.jpg" alt="Sơ đồ mạch tổng ESP32 + ESP32-CAM + bơm + 4 motor + cảm biến" width="100%"></a><br>
+  <sub>Bấm vào hình để xem bản SVG nét. Bản HTML có thể phóng to nằm ở <a href="docs/hardware/so_do_mach_tong.html"><code>docs/hardware/so_do_mach_tong.html</code></a>.</sub>
+</p>
+
+> [!CAUTION]
+> Đo và chỉnh XL4016 = 6,0 V và cả hai XL4015 = 5,0 V trước khi nối tải. Không nối chung hai đầu OUT+ 5 V. Không nối đầu 6 V vào camera. Khi cắm USB vào ESP32 chính thì tháo J1, khi chạy bằng pin thì rút USB rồi nối lại J1.
 
 ## 📁 Cấu trúc thư mục
 
@@ -144,11 +193,13 @@ robot-chua-chay-esp32/
 │   └── robot_profile.json    #   hồ sơ xe: tâm vòi, tầm phun, servo…
 ├── nhan_dien/                # Nhận diện lửa: YOLO, màu, kết hợp nhiều nguồn
 │   └── huan_luyen/runs/      #   trọng số YOLO đã huấn luyện
-└── docs/
-    ├── HUONG_DAN.txt         # Hướng dẫn sử dụng và ghi chú từng phiên bản
-    ├── QUY_TRINH_AUTO.md     # Quy trình chạy AUTO
-    ├── assets/               # Ảnh bìa, logo, ảnh xe
-    └── media/                # Video thử nghiệm và ảnh GIF
+├── docs/
+│   ├── HUONG_DAN.txt         # Hướng dẫn sử dụng và ghi chú từng phiên bản
+│   ├── QUY_TRINH_AUTO.md     # Quy trình chạy AUTO
+│   ├── hardware/             # Sơ đồ mạch tổng (SVG, HTML, ảnh xem nhanh)
+│   ├── assets/               # Ảnh bìa, logo, ảnh xe
+│   └── media/                # Video thử nghiệm và ảnh GIF
+└── CHANGELOG.md              # Lịch sử phiên bản V5.10 → V5.28
 ```
 
 ## 🚀 Bắt đầu nhanh
@@ -213,6 +264,8 @@ Hiện cả 18 bộ đều đạt.
 
 ## 📚 Tài liệu thêm
 
+- [`CHANGELOG.md`](CHANGELOG.md): lịch sử phiên bản từ lúc bắt đầu tới V5.28.
+- [`docs/hardware/so_do_mach_tong.svg`](docs/hardware/so_do_mach_tong.svg): sơ đồ mạch tổng đầy đủ.
 - [`docs/HUONG_DAN.txt`](docs/HUONG_DAN.txt): hướng dẫn đầy đủ và ghi chú từng phiên bản.
 - [`docs/QUY_TRINH_AUTO.md`](docs/QUY_TRINH_AUTO.md): quy trình chạy chế độ Tự động.
 - [`app/APP_DIEU_KHIEN.md`](app/APP_DIEU_KHIEN.md): chi tiết app và lịch sử thay đổi.
