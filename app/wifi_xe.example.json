@@ -1,0 +1,6 @@
+{
+  "khoa": "TAO_BANG_cau_hinh_wifi_xe.py",
+  "dia_chi": "firecore.local:4210",
+  "ip": "",
+  "camera_url": "http://<IP-ESP32-CAM>:81/stream"
+}

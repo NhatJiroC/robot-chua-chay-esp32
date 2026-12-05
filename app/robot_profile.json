@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "name": "Robot chua chay TT 1:48 - banh 65 mm - ESP32 HIL V5.1",
+  "wheel_diameter_mm": 65.0,
+  "motor": {
+    "gear_ratio": 48,
+    "supply_voltage_v": 6.0,
+    "no_load_rpm_points": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        3.0,
+        125.0
+      ],
+      [
+        5.0,
+        208.0
+      ]
+    ],
+    "pwm_deadband": 70,
+    "load_factor": 1.0,
+    "model": "average_voltage_then_linear_rpm_interpolation",
+    "reference_source": "Thong so shop duoc nguoi dung xac nhan; diem 0 V la moc mo hinh",
+    "voltage_source": "Nguoi dung xac nhan nhanh motor dat 6 V",
+    "deadband_source": "Gia dinh ke thua, chua do nguong khoi dong",
+    "speed_feedback_available": false
+  },
+  "servo": {
+    "pan_control": {
+      "kind": "unverified",
+      "position_verified": false,
+      "output_locked": true,
+      "mechanical_inspection_required": true,
+      "mechanical_observation": "Nguoi dung xac nhan ket cung lap lai tai mot goc; phai quay nguoc moi thoat. Chua xac dinh can gia/day, cu chan hay hop so; dung thu dien de kiem tra co khi.",
+      "reason": "Can phai ve gan 0 nhung firmware van bao 1444 us trong 44.93 giay. Nguoi dung chua quan sat chac de co quay lien tuc hay khong. Tam khoa lenh giu goc, chua ket luan loai servo."
+    },
+    "gpio_map": {
+      "pan": 13,
+      "tilt": 14,
+      "pan_observed_by_user": true,
+      "tilt_observed_by_user": true,
+      "wiring_swap_status": "current_robot_pan13_tilt14",
+      "source": "25/11/2026: Nguoi dung xac nhan servo tren chuyen dong khi bo phat GPIO14 va servo de quay khi thu rieng GPIO13 qua COM9, xung 1556 us trong 1 giay.",
+      "previous_verification_logs": {
+        "pan": "output/diagnostics/servo_pair_powered_gpio14_20261031_213626.json",
+        "tilt": "output/diagnostics/servo_pair_powered_gpio13_20261031_213626.json"
+      }
+    },
+    "axes": {
+      "pan": {
+        "center_us": 1500,
+        "us_per_degree": 11.11111111111111,
+        "home_deg": 0,
+        "fixed_deg": 0,
+        "min_us": 1000,
+        "max_us": 2000,
+        "measured": false,
+        "samples": []
+      },
+      "tilt": {
+        "center_us": 1500,
+        "us_per_degree": 11.11111111111111,
+        "home_deg": -10,
+        "min_us": 1000,
+        "max_us": 2000,
+        "measured": false,
+        "samples": []
+      }
+    },
+    "name": "SG90 / servo analog 9g S, banh rang nylon",
+    "rated_voltage_v": 4.8,
+    "supply_voltage_v": 5.0,
+    "seconds_per_60_degrees": 0.1,
+    "torque_kgf_cm": 1.6,
+    "deadband_us": 10,
+    "tilt_home_deg": -10.0,
+    "pulse_center_us": 1500.0,
+    "pulse_us_per_degree": 11.11111111111111,
+    "position_feedback_available": false,
+    "reference_source": "Mo ta san pham nguoi dung gui; goc lap va do ro chua hieu chuan"
+  },
+  "dynamics": {
+    "wheel_track_cm": 15.0,
+    "motor_response_seconds": 0.15,
+    "turn_efficiency": 0.6,
+    "source": "Gia dinh mo phong ke thua; chua do tren khung xe da lap"
+  },
+  "hardware_defaults": {
+    "manual_tilt_invert": true,
+    "swap": 0,
+    "invL": 0,
+    "invR": 0,
+    "pwmmax": 200,
+    "dry_ms": 300,
+    "pan_enabled": 0,
+    "pan_lim": 30.0,
+    "tilt_lim": 15.0,
+    "pan_sign": 1,
+    "tilt_sign": 1,
+    "pan_trim": 0.0,
+    "tilt_trim": 0.0,
+    "da_thu_chieu_banh": false
+  },
+  "telemetry_timeout_ms": 300,
+  "notes": [
+    "Duong kinh banh 65 mm la so nguoi dung cung cap.",
+    "249.5 rpm o 6 V la ngoai suy tu hai moc 3 V va 5 V, khong phai so do 6 V.",
+    "PWM duoc doi thanh dien ap trung binh uoc tinh; chua biet sut ap driver va pin khi co tai.",
+    "Toc do hien thi la toc do uoc tinh khong tai, khong phai do bang encoder.",
+    "Moc dem tay kenh A 12-13 vong/5 giay o PWM120 duoc luu rieng, khong ghi de thong so shop.",
+    "Chua biet chenh lech motor A/B, chieu lap va tai cua xe hoan chinh.",
+    "Che do chi motor dong bo PWM motor; servo va bom trong canh van la ao."
+  ],
+  "flame_sensors": {
+    "fire_near_adc": 2500,
+    "fire_near_hold_ms": 1000,
+    "ghi_chu": "Module lửa trên xe có 3 chân (DO). ESP32 lấy trung bình ngõ ra bật/tắt của LM393. Ngưỡng 2500 và giữ đỉnh 1000 ms là giá trị tạm theo video 01/12/2026. Để đo lại cho tầm phun V5.24, quan sát số cao nhất của cột M trong 10 giây ở 20 và 25 cm, đặt ngưỡng cao hơn số đó khoảng 200. Tầm xa chỉnh bằng biến trở xanh trên module. App gửi ngưỡng bằng H NEAR khi nối với firmware V5.23 trở lên."
+  }
+}

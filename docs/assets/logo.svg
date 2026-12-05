@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Icon app robot chữa cháy: robot béo tròn ló lên từ đáy icon, mắt dõi theo đốm lửa ở góc trên.
+       Trắng trên nền đen, chỉ đốm lửa có màu. -->
+  <defs>
+    <clipPath id="o"><rect width="512" height="512" rx="116"/></clipPath>
+    <linearGradient id="lua" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff8a1f"/>
+      <stop offset="1" stop-color="#ff4a1c"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="#0b0b0c"/>
+  <g clip-path="url(#o)">
+    <g transform="rotate(-8 236 440)">
+      <ellipse cx="236" cy="452" rx="222" ry="208" fill="#fff"/>
+      <rect x="160" y="300" width="50" height="76" rx="25" fill="#0b0b0c"/>
+      <rect x="262" y="300" width="50" height="76" rx="25" fill="#0b0b0c"/>
+      <circle cx="191" cy="318" r="9" fill="#fff"/>
+      <circle cx="293" cy="318" r="9" fill="#fff"/>
+      <path d="M240 246 C238 214 254 192 280 182" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round"/>
+      <circle cx="284" cy="180" r="15" fill="#fff"/>
+    </g>
+    <g transform="translate(388 138) scale(.40) translate(-256 -254)">
+      <path fill="url(#lua)" d="M262 96 C290 150 362 196 362 296 C362 362 314 412 256 412 C198 412 150 364 150 300
+         C150 252 172 218 200 194 C204 228 220 250 244 258 C236 200 240 146 262 96 Z"/>
+      <path fill="#ffc53d" d="M258 262 C276 290 302 310 302 344 A46 46 0 0 1 210 344 C210 316 230 300 240 284 C244 300 252 306 260 306 C254 292 252 278 258 262 Z"/>
+    </g>
+  </g>
+  <rect x="1.5" y="1.5" width="509" height="509" rx="114.5" fill="none" stroke="#fff" stroke-opacity=".10" stroke-width="3"/>
+</svg>

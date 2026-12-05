@@ -1,0 +1,30 @@
+{
+  "camera": {
+    "goc_mo_ngang": 65.0
+  },
+  "nhan_dien": {
+    "che_do": "KET-HOP",
+    "model": "huan_luyen/runs/lua_v2/weights/best.pt",
+    "model_du_phong": "huan_luyen/runs/lua_nho_v1/weights/best.pt",
+    "nguong_yeu": 0.2,
+    "nguong": 0.35,
+    "nguong_manh": 0.65,
+    "dien_tich": 25,
+    "khung_xac_nhan": 4,
+    "khung_giu": 3,
+    "giay_xac_nhan": 2.0,
+    "ty_le_cua_so": 0.6,
+    "giay_nha": 3.0,
+    "khung_toi_thieu": 6,
+    "vung_chet": 3.0,
+    "he_so_muot": 0.35,
+    "lop_lua": [
+      "fire",
+      "flame",
+      "flames",
+      "lua"
+    ],
+    "ghi_log": true,
+    "keu_khi_xac_nhan": false
+  }
+}

@@ -1,0 +1,8 @@
+# App điều khiển (app/)
+pyserial
+numpy
+opencv-python
+pygame-ce>=2.5.8,<3
+requests
+# Nhận diện lửa bằng YOLO (nhan_dien/). Bỏ qua nếu chỉ dùng chế độ màu.
+ultralytics

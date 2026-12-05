@@ -1,0 +1,75 @@
+﻿ROBOT CHỮA CHÁY · APP V2.26 · ESP32 CHÍNH V5.28
+
+APP V2.26 + ESP32 CHÍNH V5.28 (05/12/2026, theo hai video chạy xe lúc 18:06 và 18:23). PHẢI NẠP LẠI ESP32 CHÍNH (NAP_FIRMWARE.cmd, mục 1).
+
+1. Tâm vòi. Nước rơi lệch sang trái tâm ảnh. Trên ảnh camera có thêm dấu chữ thập màu cam "tâm vòi" (x -0,23; y +0,03, đo ở khoảng 46 cm). Ở Tự động, xe xoay thân cho lửa nằm vào dấu cam rồi mới phun.
+   Nếu thử thấy nước vẫn lệch, mở app/robot_profile.json, thêm dòng "aim_point": {"x": -0.23, "y": 0.03}, rồi chỉnh x: âm là sang trái, dương là sang phải, mỗi 0,1 khoảng 3,5 độ. Lưu tệp rồi mở lại app, không cần nạp lại firmware.
+   Vòi gắn cố định nên độ cao chỗ nước rơi chỉ đổi theo khoảng cách. Dấu cam đúng nhất ở khoảng 46 cm.
+
+2. Tầm phun 46 đến 60 cm. Gần hơn 46 cm thì xe lùi về khoảng 50 cm rồi phun. Đổi bằng "spray_range_cm": {"min": 46, "max": 60} trong app/robot_profile.json.
+
+3. Lùi mạnh và liền một mạch. Xe lùi ở PWM 190 tới khi siêu âm báo đủ tầm, không còn kiểu lùi 0,25 giây rồi dừng. Mỗi lượt lùi tối đa 4 giây. Nếu lùi 0,9 giây mà khoảng cách không tăng thêm 2 cm (bánh trượt hoặc vướng phía sau), xe dừng chờ người.
+   Lửa ở quá gần mà lệch sang bên, không đủ chỗ xoay, thì xe lùi ra trước rồi mới xoay căn.
+   Xe không có cảm biến phía sau. Để trống phía sau xe khi thử.
+
+4. Không có lửa thì đi tìm. Sau 3 giây không có dấu hiệu nào, xe xoay cả thân từng nhịp khoảng 40 độ, dừng nhìn khoảng 1,2 giây, cho đủ một vòng. Góc chỉ là ước lượng vì không có encoder.
+   Sau đó xe đi thẳng chậm từng đoạn 2,5 giây. Siêu âm báo tường trong 45 cm thì xe dừng, lùi một chút (0,4 giây), rồi xoay tìm hướng trống, ít nhất khoảng 60 độ. Cứ 3 đoạn lại xoay nhìn một vòng.
+   Thấy dấu hiệu lửa hoặc khói là xe dừng ngay để xác minh. Mất ảnh camera thì xe đứng yên. Bơm không chạy khi đi tìm.
+   Phần này CHƯA thử trên xe thật. Muốn chỉ xoay nhìn mà không đi, thêm "patrol_mode": 1 vào app/robot_profile.json. Muốn đứng yên như bản cũ, đặt "patrol_mode": 0.
+   Siêu âm chỉ nhìn phía trước, tường xiên có thể không dội sóng về. Lần đầu thử ở chỗ rộng và đứng gần để bấm DỪNG KHẨN.
+
+
+Phần dưới là ghi chú các bản trước (ROBOT CHỮA CHÁY · APP V2.23 · ESP32 CHÍNH V5.25).
+
+
+Giải nén toàn bộ ZIP vào thư mục mới. Nếu laptop đã có số đo servo của xe, sao lưu và chép app/robot_profile.json và app/hw_config.json từ bản đang dùng. Giữ cả bản cũ cho tới khi thử xong.
+Để nạp ESP32 chính, đóng app trên laptop, ngắt nguồn bánh, bơm và servo, giữ USB của bo.
+Mở Robot_WiFi\NAP_FIRMWARE.cmd, chọn mục 1 và chọn đúng cổng COM.
+Sau khi nạp và đối chiếu xong, cho laptop vào hotspot Redmi Note 13.
+Mở Robot_WiFi\MO_ROBOT_WIFI.cmd và chọn 2.
+
+Ở khoảng trên 25 đến 40 cm, xe có thể thiếu chỗ xoay dù ngọn lửa ở ngay phía trước. Khi camera và hồng ngoại giữa cùng thấy mục tiêu, xe dừng lấy ba ảnh và các số đo siêu âm mới, rồi tiến thẳng tối đa 0,32 giây và đo lại. Nếu hai nhịp không thu hẹp được khoảng cách, xe dừng. Phía trước còn 25 cm mà hồng ngoại giữa vẫn chưa xác nhận lửa gần, xe dừng bánh và giữ bơm tắt.
+
+Nếu giao diện báo Bơm AUTO đang khóa · chưa nhận mốc camera–vòi, kiểm tra mục Mốc camera–vòi. Chép lại hồ sơ đã đo của chính xe nếu cách lắp còn nguyên, hoặc dùng PROMPT_MO_KHOA_BOM_LAPTOP.md để đo ở 20 cm.
+
+AUTO phun khi xe đã đứng yên, ngắm đúng lửa và sonar báo trong khoảng 15–25 cm. Cự ly cũng phải nằm trong ±5 cm quanh mốc camera–vòi đã đo. Đo mốc ở 20 cm để dùng toàn bộ dải. Hướng dẫn trên laptop nằm trong PROMPT_MO_KHOA_BOM_LAPTOP.md.
+
+Khi lửa ở gần hơn cự ly phun, camera và cảm biến giữa phải cùng thấy lửa phía trước. Xe lùi thẳng từng nhịp khoảng 0,25 giây, dừng để lấy ảnh và số đo mới. Nếu lùi hai nhịp mà khoảng cách tăng dưới 2 cm hoặc đã dùng hết 1,5 giây lùi, xe dừng chờ người. Bơm tắt suốt lúc di chuyển. Xe chỉ đo được khoảng cách phía trước.
+
+V5.21 tăng PWM tiến từ từ để giảm giật lúc khởi động. Khi mất nhận diện tạm thời,
+xe dừng và giữ bước tiếp cận tối đa 5 giây để nhận ảnh lửa sau khi thân đã ổn định.
+Mục tiêu trước xe ở gần vùng cần dừng xoay được đánh giá lại bằng ảnh và IR giữa,
+cùng ít nhất ba phép đo siêu âm mới trước khi tiếp tục tiến.
+
+Mục 2 đã chọn sẵn chế độ bơm có nước. Cho đầu hút ngập nước trước khi bật tải.
+Ở Thủ công, bật Tải thật, để xe đứng yên rồi giữ Giữ để bơm hoặc LB + RB trên tay cầm.
+Bơm ON liên tục tới khi thả nút. Có thể giữ lâu hơn 20 giây và thả rồi nhấn lại ngay.
+Đã cấp điện là thời gian ESP32 báo bơm bật trong lần giữ. Thử với vòi hướng vào chậu.
+
+Ở Tự động, xe căn hướng, tiến vào đúng cự ly và căn vòi. Khi đủ điều kiện bắt đầu phun,
+bơm chạy liền tới khi các ảnh mới liên tục xác nhận hết lửa ít nhất 3 giây.
+Lửa hụt trên vài ảnh hoặc echo hụt ngắn được kiểm tra tiếp khi xe đang đứng yên phun.
+Mất ảnh kéo dài, khoảng cách lỗi kéo dài, dừng khẩn và mất đường điều khiển sẽ ngắt bơm.
+
+Xe cần mốc ngắm camera–vòi đã đo để phun AUTO. Xem QUY_TRINH_AUTO.md.
+Để thử khô, chọn Thủ công, tắt tải rồi bấm Thử khô 0,3 s.
+
+Ngưỡng khói mới là nền +10 mV, có lọc trung vị. Xem QUY_TRINH_AUTO.md.
+
+App V2.19 kiểm tra lại vùng ảnh vừa xác nhận khi hộp lửa biến mất. Mục tiêu xuất hiện ở vị trí khác phải được xác nhận lại.
+V5.22 cho phép xe vừa tiến vừa chỉnh hướng khi đã thử xoay, lửa vẫn lệch nhẹ, các số đo ổn định ở khoảng trên 70 đến 100 cm và đường đi phù hợp.
+Khi HC-SR04 mất echo, xe dừng chờ số đo mới. Muốn kiểm tra, mở chế độ xem và đặt một tấm bìa phẳng ngay trước cảm biến ở 30 rồi 80 cm.
+Để AUTO phun được còn cần mốc ngắm camera–vòi đã đo. Xem mục Đo quan hệ giữa camera và vòi trong QUY_TRINH_AUTO.md.
+
+App V2.20 và ESP32 chính V5.23 sửa theo ba video chạy xe thật ngày 01/12/2026, khi AUTO thấy lửa mà không tiến hoặc không phun.
+Hồng ngoại không còn phải chờ camera: kênh nào chập chờn như lửa, hoặc vừa chuyển sang báo lửa trong 10 giây, được gửi cho lõi ngay; kênh báo liên tục mà đứng yên như nắng vẫn bị giữ lại. Module lửa 3 chân không có chân AO: tầm xa chỉnh bằng biến trở xanh.
+Camera đang "nghi" mà cảm biến hồng ngoại đúng hướng thấy lửa mạnh thì được tính là một phiếu camera.
+Đám lửa ngay trước mặt không còn bị coi là vật chắn. Ngưỡng nằm ở app/robot_profile.json, mục flame_sensors (tạm 2500). Đặt đám lửa nhỏ nhất ở 20 và 25 cm, ghi số cao nhất của cột giữa trong 10 giây, rồi đặt cao hơn số đó khoảng 200. Không cần nạp lại firmware.
+Khi một nguồn chớp mất, xe giữ bằng chứng thêm 1,5 giây thay vì dừng ngay. Sau khi dừng vì vật chắn, xe tự thử lại khi phía trước đã trống hoặc tiếng dội là chính đám lửa.
+Để AUTO phun được vẫn cần mốc ngắm camera–vòi đã đo, xem QUY_TRINH_AUTO.md.
+
+App V2.21 tự tìm lại xe và camera khi điểm phát Wi-Fi của điện thoại đổi địa chỉ (03/12/2026).
+Mỗi lần bật lại điểm phát, Android đổi dải địa chỉ (ví dụ 10.A.B.x thành 10.C.D.x), nên địa chỉ cũ trong app/wifi_xe.json không tới được xe. Nay địa chỉ trong tệp chỉ là gợi ý: app hỏi xe ở đó trước, không trả lời thì tự dò cả mạng Wi-Fi bằng câu hỏi phiên bản có chữ ký khoá riêng của xe (chỉ xe thật trả lời được, không bật tải), tìm thấy thì tự ghi địa chỉ mới vào app/wifi_xe.json.
+Lúc mở app, nếu camera không trả lời ở địa chỉ cũ, app tự dò ESP32-CAM qua trang /status và ghi địa chỉ mới.
+Không cần nạp lại firmware: app V2.21 chạy được với ESP32 chính V5.22 lẫn V5.23. Máy tính phải nối vào cùng điểm phát Wi-Fi với xe.
+Nếu thư mục cũ có app/wifi_xe.json với "khoa" khác tệp mới, chép tệp cũ sang thay thế.

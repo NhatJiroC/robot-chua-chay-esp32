@@ -1,0 +1,10 @@
+{
+  "note": "Chi dung cho tay cam USB khong co anh xa SDL chuan. Chi so nut/truc bat dau tu 0; tren UI nut bat dau tu 1. Tay cam Xbox da nhan duoc dung anh xa chuan tu SDL.",
+  "turn_axis": 0,
+  "forward_axis": 1,
+  "pan_axis": 2,
+  "tilt_axis": 3,
+  "hold_button": 4,
+  "enable_button": 0,
+  "stop_button": 1
+}

@@ -1,0 +1,34 @@
+# Khóa ghép đôi và địa chỉ của xe: mỗi máy tự tạo bằng app/cau_hinh_wifi_xe.py
+app/wifi_xe.json
+**/wifi_xe.json
+!app/wifi_xe.example.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+runtime/
+
+# Nhật ký và dữ liệu chạy xe
+logs/
+*.log
+nhan_dien/log*/
+app/so_do.json
+app/*.bak
+
+# Build C++ / Arduino
+build/
+tmp/
+*.exe
+*.o
+*.elf
+*.map
+
+# Hệ điều hành
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Dữ liệu tải về của Ultralytics
+data/

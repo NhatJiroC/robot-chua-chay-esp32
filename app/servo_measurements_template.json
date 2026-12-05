@@ -1,0 +1,9 @@
+{
+  "instructions": "Nhap goc DO THAT. Pan: duong sang phai so voi than xe; tilt: duong ngam len so voi mat ngang. null khong phai so do va se bi tu choi. Khong dung vi du nay de tu danh dau da hieu chuan.",
+  "position_hold_verified": {"pan": false, "tilt": false},
+  "mechanical_free": {"pan": false, "tilt": false},
+  "axes": {
+    "pan": [{"pulse_us": 1444, "angle_deg": null}, {"pulse_us": 1500, "angle_deg": null}, {"pulse_us": 1556, "angle_deg": null}],
+    "tilt": [{"pulse_us": 1444, "angle_deg": null}, {"pulse_us": 1500, "angle_deg": null}, {"pulse_us": 1556, "angle_deg": null}]
+  }
+}

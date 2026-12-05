@@ -1,0 +1,19 @@
+{
+  "_ghi_chu": "Tham số nhận diện lửa dùng chung (nhan_dien_lua.py) cho app, mô phỏng, phần train. Chọn 14/11/2026 trên 250 cảnh mô phỏng ở 160×120 và 640×480, cả cảnh tối ×0,7: bắt 100 % lửa, 79–82 % ảnh đích lệch ≤ 0,12 so với lửa thật (bộ cũ của phần train 33 %). Ngưỡng sáng = max(110, min(200, 1,6 × trung vị V của khung)). Chưa chỉnh trên lửa thật: khi đọc được test_lua.py trên laptop thì đối chiếu số đã chỉnh ở đó.",
+  "v_min": 200,
+  "v_ti_le": 1.6,
+  "v_san": 110,
+  "s_min": 110,
+  "h_duoi": 35,
+  "h_tren": 170,
+  "v_trang": 240,
+  "trang_can_ke_px": 3,
+  "dong_kin_px": 3,
+  "vung_min_px": 3,
+  "vung_min_ti_le": 4e-05,
+  "conf_day_ti_le": 0.00098,
+  "net_min": 11.0,
+  "sang_tb_min": 12.0,
+  "khoa_nhay_max": 0.45,
+  "khoa_nha_sau": 3
+}
