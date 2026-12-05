@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://minhnhatpham329-cpu.github.io/robot-chua-chay-esp32/"><b>🕹️ Mở mô phỏng 3D ngay trên trình duyệt</b></a>
+  <a href="https://nhatjiroc.github.io/robot-chua-chay-esp32/"><b>🕹️ Mở mô phỏng 3D ngay trên trình duyệt</b></a>
 </p>
 
 ---
@@ -55,17 +55,17 @@
 <table>
   <tr>
     <td width="50%" align="center">
-      <a href="https://minhnhatpham329-cpu.github.io/robot-chua-chay-esp32/"><img src="docs/assets/sim_phun.jpg" alt="Mô phỏng 3D: xe căn tâm vòi và phun nước dập lửa"></a><br>
+      <a href="https://nhatjiroc.github.io/robot-chua-chay-esp32/"><img src="docs/assets/sim_phun.jpg" alt="Mô phỏng 3D: xe căn tâm vòi và phun nước dập lửa"></a><br>
       <sub><b>Chạy tự động:</b> lùi ra 53 cm, lửa nằm đúng dấu tâm vòi, bơm nước</sub>
     </td>
     <td width="50%" align="center">
-      <a href="https://minhnhatpham329-cpu.github.io/robot-chua-chay-esp32/?view=devices"><img src="docs/assets/sim_thiet_bi.jpg" alt="Mô phỏng 3D: xem từng thiết bị trên xe"></a><br>
+      <a href="https://nhatjiroc.github.io/robot-chua-chay-esp32/?view=devices"><img src="docs/assets/sim_thiet_bi.jpg" alt="Mô phỏng 3D: xem từng thiết bị trên xe"></a><br>
       <sub><b>Xem thiết bị:</b> bấm vào linh kiện để xem chân nối và vai trò</sub>
     </td>
   </tr>
 </table>
 
-**[▶ Mở mô phỏng 3D](https://minhnhatpham329-cpu.github.io/robot-chua-chay-esp32/)** chạy ngay trên trình duyệt, không cần cài gì. GitHub không chạy được mã trong README, nên mô phỏng nằm ở trang GitHub Pages của repo. Toàn bộ là một file [`docs/index.html`](docs/index.html) dùng three.js.
+**[▶ Mở mô phỏng 3D](https://nhatjiroc.github.io/robot-chua-chay-esp32/)** chạy ngay trên trình duyệt, không cần cài gì. GitHub không chạy được mã trong README, nên mô phỏng nằm ở trang GitHub Pages của repo. Toàn bộ là một file [`docs/index.html`](docs/index.html) dùng three.js.
 
 - **Xe và thiết bị.** Mô hình dựng theo xe thật và [sơ đồ mạch tổng](docs/hardware/so_do_mach_tong.svg):
   - 3 mạch hạ áp có màn LED: XL4016 6 V, XL4015 #1 và #2 5 V.
