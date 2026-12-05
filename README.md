@@ -9,6 +9,7 @@
   <img src="https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white" alt="Python 3.11">
   <img src="https://img.shields.io/badge/test%20C%2B%2B-18%2F18%20%C4%91%E1%BA%A1t-2ea043" alt="18/18 bộ test đạt">
   <img src="https://img.shields.io/badge/tr%E1%BA%A1ng%20th%C3%A1i-th%E1%BB%AD%20nghi%E1%BB%87m-orange" alt="Đang thử nghiệm">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/gi%E1%BA%A5y%20ph%C3%A9p-MIT-blue" alt="Giấy phép MIT"></a>
 </p>
 
 <p align="center">
@@ -219,3 +220,7 @@ Hiện cả 18 bộ đều đạt.
 ## ⚠️ Lưu ý
 
 Đây là dự án học tập và thử nghiệm, **không phải thiết bị phòng cháy chữa cháy**. Xe dùng nước gần mạch điện và pin, nên phải có người giám sát. Để trống phía sau xe khi thử vì xe không có cảm biến phía sau. Luôn để tay gần nút DỪNG KHẨN.
+
+## 📄 Giấy phép
+
+Mã nguồn phát hành theo [giấy phép MIT](LICENSE). Bạn được dùng, sửa và chia sẻ lại, chỉ cần giữ nguyên dòng bản quyền và nội dung giấy phép.
