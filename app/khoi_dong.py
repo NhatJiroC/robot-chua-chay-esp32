@@ -65,7 +65,7 @@ def lenh_app(mode):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Robot chữa cháy — ESP32 V5.25, app V2.23")
+    ap = argparse.ArgumentParser(description="Robot chữa cháy — ESP32 V5.28, app V2.26")
     action = ap.add_mutually_exclusive_group()
     action.add_argument("--nhap", metavar="THU_MUC_HOAC_TEP", help="nhập cấu hình Wi-Fi của chính xe từ app cũ")
     action.add_argument("--che-do", choices=("xem", "lai", "mo-phong"))
@@ -78,7 +78,7 @@ def main():
         return 0
     mode = a.che_do
     while not mode:
-        print("\nROBOT CHỮA CHÁY  •  ESP32 V5.25  •  APP V2.23")
+        print("\nROBOT CHỮA CHÁY  •  ESP32 V5.28  •  APP V2.26")
         print("1. Xem camera, nhận diện lửa và cảm biến")
         print("2. Điều khiển xe qua Wi-Fi")
         print("3. Thử app bằng mô phỏng trên laptop")
