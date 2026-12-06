@@ -2,10 +2,12 @@
 
 APP V2.27 + ESP32 CHÍNH V5.29 (06/12/2026, theo hai video chạy xe lúc 14:29 và 14:33).
 
-TRƯỚC TIÊN: ĐÓNG HẲN APP CŨ. Trong hai video, xe quay ngược vì cửa sổ app được mở từ trước khi sửa "swap": 1 trong app/hw_config.json. Vì vậy app vẫn gửi sơ đồ bánh cũ. Bánh quay ngược nên:
+TRƯỚC TIÊN: KIỂM TRA SƠ ĐỒ BÁNH. Hai bên bánh đã đổi chỗ trên mạch nên app phải gửi "swap": 1. Trong hai video, app vẫn gửi sơ đồ cũ ("swap": 0), nên bánh quay ngược:
    - tay cầm ngang bị ngược;
    - ở Tự động, xe "né lửa";
    - nước phun trượt.
+Có hai khả năng: cửa sổ app được mở từ trước khi sửa app/hw_config.json, hoặc app/hw_config.json của bản cũ (có "swap": 0) bị chép đè sang.
+Giải nén bản này vào thư mục mới. KHÔNG chép đè app/hw_config.json từ bản cũ. Mở app/hw_config.json, kiểm tra có dòng "swap": 1.
 Tắt mọi cửa sổ app, kể cả cửa sổ đen. Mở Robot_WiFi\MO_ROBOT_WIFI.cmd của bản này rồi chọn 2.
 Ở Thủ công, bật Tải thật rồi bấm phím D (hoặc gạt cần trái sang phải): xe phải quay sang PHẢI. Nếu xe vẫn quay sang trái, đổi "swap" 0 <-> 1 trong app/hw_config.json, đóng app rồi mở lại.
 Mỗi lần nối xe, nhật ký app ghi dòng "Sơ đồ bánh: swap=... invL=... invR=...". App V2.27 cũng tự đọc lại hw_config.json mỗi lần nối lại xe nếu tệp đã đổi. Dù vậy, chắc nhất vẫn là đóng hẳn app rồi mở lại.

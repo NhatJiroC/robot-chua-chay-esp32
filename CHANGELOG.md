@@ -11,7 +11,7 @@ Sửa theo hai video chạy xe lúc 14:29 và 14:33 ngày 06/12/2026 (app V2.26,
   - AUTO căn hướng đẩy ngọn lửa ra mép ảnh rồi mất ("né lửa");
   - nước phun trượt.
 
-  Cửa sổ app đang mở từ trước khi sửa `"swap": 1` trong `hw_config.json`, nên sau khi nạp lại ESP32 (bo khởi động lại) app vẫn gửi `H MAP` cũ.
+  App vẫn gửi `H MAP` cũ (`swap` 0) trong khi hai bên bánh đã đổi chỗ trên TB6612. Có hai khả năng: cửa sổ app mở từ trước khi sửa `"swap": 1` trong `hw_config.json`, hoặc `hw_config.json` của bản cũ bị chép đè sang (hướng dẫn cũ dặn chép tệp này từ bản đang dùng). Hướng dẫn V2.27 dặn không chép đè tệp này.
 - **V5.29: phát hiện bánh quay ngược.** Sau mỗi nhịp xoay về phía lửa, khi ảnh đã ổn định, lõi xem góc ngọn lửa đổi theo chiều nào. Trôi cùng chiều lệnh (ngược vật lý) 2 lần liền, hoặc mất lửa ngay sau nhịp xoay về phía lửa, thì xe dừng bánh, không phun và báo `B_TURN_REVERSED` (bit 22) chờ người. Trên mô phỏng xe dừng sau 2,3 giây, không còn xoay mãi. Không báo nhầm khi xe quay nhanh gấp 3 hoặc chậm bằng 1/3 số đoán, hay khi lửa trôi chậm.
 - **V5.29: phun có nước không ngắt vì một số đo siêu âm xa.** Đang phun mà siêu âm nhảy xa một nhịp thì xe phun tiếp. Xe chỉ ngắt bơm khi số đo xa kéo dài khoảng 1 giây (`sprayFarGrace`).
 - **V5.29: tuần tra "chuyên nghiệp" hơn** (`patrolSmart`). Kiểu "dội tường ngẫu nhiên" của robot hút bụi không bản đồ, vì xe chỉ có một siêu âm phía trước, không encoder.
