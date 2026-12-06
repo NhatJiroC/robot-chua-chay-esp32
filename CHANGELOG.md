@@ -12,7 +12,12 @@ Sửa theo hai video chạy xe lúc 18:06 và 18:23 ngày 05/12/2026.
 - **Tuần tra khi không có lửa.** Sau 3 giây không có dấu hiệu, xe xoay từng nhịp khoảng 40° cho đủ một vòng. Sau đó xe đi từng đoạn 2,5 giây. Gặp tường trong 45 cm thì xe lùi 0,4 giây rồi xoay tìm hướng trống. Thấy dấu hiệu là xe dừng ngay. Mất camera thì xe đứng yên. Có 3 mức `patrol_mode`: 0 = đứng yên, 1 = chỉ xoay nhìn, 2 = xoay và đi.
 - Lệnh mới `H AIM` và `H PATROL`. Thêm bộ test `test_real_car_20261205b.cpp` (G1–G9).
 
-Trạng thái: cả 18 bộ test C++ đều đạt trên mô phỏng. **Chưa nạp lên xe thật.**
+Trạng thái: cả 18 bộ test C++ đều đạt trên mô phỏng. Đã nạp lên ESP32 chính ngày 06/12/2026. **Chưa chạy thử AUTO trên xe thật.**
+
+## 06/12/2026: sau khi sửa phần cứng
+
+- Hai bên bánh đổi chỗ trên TB6612 (kênh A ↔ B): tiến, lùi vẫn đúng nhưng quay trái/phải ngược tay cầm. Sửa bằng `"swap": 1` trong `app/hw_config.json`, app gửi `H MAP 1 1 1` khi kết nối. Không cần đấu lại dây hay nạp lại firmware.
+- Nạp V5.28 lên ESP32 chính qua USB, đã đối chiếu dữ liệu sau khi ghi. Bo báo `FIRE_CORE_HIL_V5.28`.
 
 ## 05/12/2026: theo xe thật trong ngày
 

@@ -48,7 +48,7 @@
 | [`xe_thuc_te.mp4`](docs/media/xe_thuc_te.mp4) | Xe nhìn từ phía trước | 46 giây |
 
 > [!NOTE]
-> Đây là các video thử nghiệm tạm thời, quay ngày 05/12/2026 với firmware V5.25 đến V5.27. Bản V5.28 trong repo sửa các lỗi thấy trong chính những video này. V5.28 mới chạy đạt trên mô phỏng, **chưa thử trên xe thật**. Các video đã bỏ tiếng và làm mờ địa chỉ mạng.
+> Đây là các video thử nghiệm tạm thời, quay ngày 05/12/2026 với firmware V5.25 đến V5.27. Bản V5.28 trong repo sửa các lỗi thấy trong chính những video này. V5.28 đạt trên mô phỏng và đã nạp lên xe ngày 06/12/2026, **chưa chạy thử AUTO trên xe thật**. Các video đã bỏ tiếng và làm mờ địa chỉ mạng.
 
 ## 🕹️ Mô phỏng 3D
 
@@ -106,7 +106,7 @@ Có thể chỉnh các số trên trong `app/robot_profile.json` mà không cầ
 | Nhận diện lửa: YOLO + màu, 3 mắt hồng ngoại, cảm biến khói MQ-2 | ✅ Chạy trên xe thật |
 | Bơm tay, mồi ống, dừng khẩn, tắt tải khi mất kết nối | ✅ Chạy trên xe thật |
 | AUTO: căn thân, tiến, phun, ảnh xác nhận hết lửa | ✅ Đã tự dập tắt lửa trên xe thật (V5.27, 05/12) |
-| Tâm vòi lệch, tầm phun 46–60 cm, lùi liền một mạch | 🧪 V5.28 đạt mô phỏng, chưa nạp lên xe |
+| Tâm vòi lệch, tầm phun 46–60 cm, lùi liền một mạch | 🧪 V5.28 đạt mô phỏng, đã nạp lên xe, chưa chạy thử |
 | Tuần tra khi không có lửa | 🧪 V5.28 đạt mô phỏng, chưa thử trên xe |
 | Mất Wi-Fi giữa chừng (video 18:23, khoảng phút 4:45) | 🔍 Chưa rõ nguyên nhân. Chỉ nối lại được sau khi ESP32 khởi động lại, nghi do nguồn |
 
