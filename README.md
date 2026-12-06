@@ -4,8 +4,8 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/ESP32-DOIT%20DevKit%20V1-E7352C?logo=espressif&logoColor=white" alt="ESP32">
-  <img src="https://img.shields.io/badge/firmware-FIRE__CORE%20V5.28-ff8a1f" alt="Firmware V5.28">
-  <img src="https://img.shields.io/badge/app-V2.26-5aa2ff" alt="App V2.26">
+  <img src="https://img.shields.io/badge/firmware-FIRE__CORE%20V5.29-ff8a1f" alt="Firmware V5.29">
+  <img src="https://img.shields.io/badge/app-V2.27-5aa2ff" alt="App V2.27">
   <img src="https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white" alt="Python 3.11">
   <img src="https://img.shields.io/badge/test%20C%2B%2B-18%2F18%20%C4%91%E1%BA%A1t-2ea043" alt="18/18 bộ test đạt">
   <img src="https://img.shields.io/badge/tr%E1%BA%A1ng%20th%C3%A1i-th%E1%BB%AD%20nghi%E1%BB%87m-orange" alt="Đang thử nghiệm">
@@ -48,7 +48,7 @@
 | [`xe_thuc_te.mp4`](docs/media/xe_thuc_te.mp4) | Xe nhìn từ phía trước | 46 giây |
 
 > [!NOTE]
-> Đây là các video thử nghiệm tạm thời, quay ngày 05/12/2026 với firmware V5.25 đến V5.27. Bản V5.28 trong repo sửa các lỗi thấy trong chính những video này. V5.28 đạt trên mô phỏng và đã nạp lên xe ngày 06/12/2026, **chưa chạy thử AUTO trên xe thật**. Các video đã bỏ tiếng và làm mờ địa chỉ mạng.
+> Đây là các video thử nghiệm tạm thời, quay ngày 05/12/2026 với firmware V5.25 đến V5.27. Bản V5.28 trong repo sửa các lỗi thấy trong chính những video này, đã nạp lên xe ngày 06/12/2026. Bản V5.29 sửa tiếp theo hai lần chạy ngày 06/12/2026, đạt trên mô phỏng, **chưa nạp lên xe**. Các video đã bỏ tiếng và làm mờ địa chỉ mạng.
 
 ## 🕹️ Mô phỏng 3D
 
@@ -83,22 +83,32 @@
 - **Thủ công:** W A S D để chạy, giữ P để bơm, Space để dừng khẩn.
 
 > [!NOTE]
-> Mô phỏng này để minh hoạ. Cảm biến chỉ là mô hình gần đúng. Phép kiểm chính thức của firmware là 18 bộ test C++ trong [`firmware/fire_core/test`](firmware/fire_core/test).
+> Mô phỏng này để minh hoạ. Cảm biến chỉ là mô hình gần đúng. Phép kiểm chính thức của firmware là 19 bộ test C++ trong [`firmware/fire_core/test`](firmware/fire_core/test).
 
-## ✨ Có gì mới trong V5.28 · App V2.26
+## ✨ Có gì mới trong V5.29 · App V2.27
 
-| | Thay đổi | Lý do (từ video thử) |
+| | Thay đổi | Lý do (từ video thử 06/12) |
 |---|---|---|
-| 🎯 | **Tâm vòi riêng.** Trên ảnh có dấu chữ thập màu cam (x −0,23; y +0,03). Xe xoay cho lửa nằm vào dấu này rồi mới phun. | Nước rơi lệch sang trái tâm ảnh |
-| 📏 | **Tầm phun 46–60 cm.** Lửa gần hơn 46 cm thì xe lùi về khoảng 50 cm. | Đo trên xe: tầm bắn hiệu quả là 46–60 cm |
-| ⏪ | **Lùi liền một mạch** ở PWM 190, tối đa 4 giây. Nếu 0,9 giây mà khoảng cách không tăng, xe dừng chờ người. | Lùi từng nhịp 0,25 giây rất chậm: từ 18 cm mất 4,6 giây, nay còn 2,2 giây trên mô phỏng |
-| 🔄 | **Tuần tra khi không có lửa.** Sau 3 giây xe xoay nhìn quanh 360°, rồi đi từng đoạn. Gặp tường trong 45 cm thì lùi một chút và xoay tìm hướng trống. | Trước đây xe chỉ đứng yên chờ |
+| 🔁 | **Phát hiện bánh quay ngược lệnh.** Xoay về phía lửa mà ảnh lại trôi ra xa 2 lần liền: xe dừng, không phun, báo chờ người. App chỉ cách sửa. | Hai bên bánh đổi chỗ, app cũ vẫn gửi sơ đồ bánh cũ: xe "né lửa", phun trượt |
+| 🧭 | **Tuần tra kiểu robot hút bụi.** Bị ngắt thì đi tiếp, không xoay lại 360°. Xong vòng nhìn thì đi về hướng thoáng nhất. Gặp vật thì xoay góc ngẫu nhiên, ưu tiên hướng trống xa. | Xe gần như chỉ xoay tại chỗ |
+| 💧 | **Không ngắt bơm vì một số đo siêu âm xa.** Đang phun có nước thì phải xa liền khoảng 1 giây mới ngắt. | Đang phun ở 44 cm thì siêu âm nhảy 125 cm một nhịp |
+| 🖥️ | **App tự đọc lại `hw_config.json`** khi nối lại xe nếu tệp đã đổi, và ghi sơ đồ bánh vào nhật ký. | Sửa `swap` lúc app đang mở mà app không biết |
+
+Trên mô phỏng phòng 4 × 3 m có 2 hộp (6 điểm xuất phát, 5 phút), xe đi qua 15% sàn thay vì 8%, camera nhìn 92% sàn thay vì 88%, không va chạm, không lượt nào đứng chờ người.
+
+Bản trước, V5.28 · App V2.26, thêm:
+- tâm vòi lệch (x −0,23; y +0,03);
+- tầm phun 46–60 cm;
+- lùi liền một mạch;
+- tuần tra khi không có lửa.
+
+Chi tiết trong [CHANGELOG.md](CHANGELOG.md).
 
 Có thể chỉnh các số trên trong `app/robot_profile.json` mà không cần nạp lại firmware: `aim_point`, `spray_range_cm`, `patrol_mode` (0 = đứng yên, 1 = chỉ xoay nhìn, 2 = xoay và đi).
 
 ## 📈 Tiến độ
 
-*Cập nhật 05/12/2026 · firmware V5.28 · app V2.26*
+*Cập nhật 06/12/2026 · firmware V5.29 · app V2.27*
 
 | Hạng mục | Trạng thái |
 |---|---|
@@ -107,7 +117,8 @@ Có thể chỉnh các số trên trong `app/robot_profile.json` mà không cầ
 | Bơm tay, mồi ống, dừng khẩn, tắt tải khi mất kết nối | ✅ Chạy trên xe thật |
 | AUTO: căn thân, tiến, phun, ảnh xác nhận hết lửa | ✅ Đã tự dập tắt lửa trên xe thật (V5.27, 05/12) |
 | Tâm vòi lệch, tầm phun 46–60 cm, lùi liền một mạch | 🧪 V5.28 đạt mô phỏng, đã nạp lên xe, chưa chạy thử |
-| Tuần tra khi không có lửa | 🧪 V5.28 đạt mô phỏng, chưa thử trên xe |
+| Tuần tra khi không có lửa | 🧪 V5.28 thử trên xe 06/12: chỉ xoay tại chỗ. V5.29 đạt mô phỏng, chưa nạp |
+| Phát hiện bánh quay ngược lệnh, không ngắt bơm vì siêu âm nhảy | 🧪 V5.29 đạt mô phỏng, chưa nạp |
 | Mất Wi-Fi giữa chừng (video 18:23, khoảng phút 4:45) | 🔍 Chưa rõ nguyên nhân. Chỉ nối lại được sau khi ESP32 khởi động lại, nghi do nguồn |
 
 ```mermaid
@@ -117,12 +128,13 @@ timeline
     11/2026 : Wi-Fi và nhận diện YOLO + màu : Mô phỏng HIL V5.8–V5.9 : AUTO V5.15–V5.17 trên xe bốn bánh
     01–03/12/2026 : V5.18–V5.25 sửa theo video xe thật
     05/12/2026 : V5.27 tự dập tắt lửa thật : V5.28 tâm vòi, lùi liền mạch, tuần tra
+    06/12/2026 : V5.29 phát hiện bánh quay ngược, tuần tra kiểu robot hút bụi
 ```
 
 **Việc tiếp theo**
 
-1. Nạp V5.28 rồi thử tâm vòi, tầm phun 46–60 cm và lùi từ 18 cm.
-2. Thử tuần tra ở chỗ rộng, đứng gần để bấm DỪNG KHẨN.
+1. Đóng hẳn app cũ, mở app V2.27. Ở Thủ công bấm phím D: xe phải quay sang phải.
+2. Nạp V5.29, thử lại tâm vòi, tầm phun 46–60 cm và tuần tra ở chỗ rộng. Đứng gần để bấm DỪNG KHẨN.
 3. Đo điện áp nguồn lúc bơm và motor chạy để tìm nguyên nhân mất Wi-Fi.
 
 Chi tiết từng phiên bản, từ V5.10 / V2.2 tới bản hiện tại, nằm trong [CHANGELOG.md](CHANGELOG.md).
@@ -160,7 +172,7 @@ flowchart LR
         ND["Nhận diện lửa<br/>YOLO + màu"] --> UI["Giao diện web<br/>tay cầm / bàn phím"]
     end
     APP -- "UDP 4210, có khóa ghép đôi<br/>hoặc USB" --> CORE
-    subgraph CORE["🧠 ESP32 chính · fire_core V5.28"]
+    subgraph CORE["🧠 ESP32 chính · fire_core V5.29"]
         direction TB
         SM["Máy trạng thái"] --> ACT["Bánh · bơm · servo"]
     end
@@ -216,15 +228,15 @@ Pin 3S (9–12,6 V) đi qua cầu chì F1 và công tắc SW1, rồi chia ra ba 
 ```text
 robot-chua-chay-esp32/
 ├── firmware/
-│   ├── fire_core/            # Sketch Arduino cho ESP32 chính (V5.28)
+│   ├── fire_core/            # Sketch Arduino cho ESP32 chính (V5.29)
 │   │   ├── fire_core.ino     #   vòng lặp chính, đọc cảm biến thật
 │   │   ├── fire_core.h       #   máy trạng thái, logic quyết định
 │   │   ├── robot_config.h    #   thông số xe (tầm phun, tâm vòi, tuần tra…)
 │   │   ├── hil_node.h        #   giao thức lệnh với app
 │   │   ├── wifi_link.h       #   UDP Wi-Fi có khóa ghép đôi
-│   │   └── test/             #   18 bộ test C++ chạy trên máy tính
+│   │   └── test/             #   19 bộ test C++ chạy trên máy tính
 │   └── file_nap/             # Bản build sẵn: app .bin, partitions, bootloader
-├── app/                      # App điều khiển V2.26 (Python + giao diện web)
+├── app/                      # App điều khiển V2.27 (Python + giao diện web)
 │   ├── khoi_dong.py          #   menu khởi động
 │   ├── app_dieu_khien.py     #   máy chủ app, cầu nối Wi-Fi/USB
 │   ├── giao_dien/            #   giao diện web
@@ -239,7 +251,7 @@ robot-chua-chay-esp32/
 │   ├── hardware/             # Sơ đồ mạch tổng (SVG, HTML, ảnh xem nhanh)
 │   ├── assets/               # Ảnh bìa, logo, ảnh xe, ảnh mô phỏng
 │   └── media/                # Video thử nghiệm và ảnh GIF
-└── CHANGELOG.md              # Lịch sử phiên bản V5.10 → V5.28
+└── CHANGELOG.md              # Lịch sử phiên bản V5.10 → V5.29
 ```
 
 ## 🚀 Bắt đầu nhanh
@@ -252,7 +264,7 @@ robot-chua-chay-esp32/
 
 ```bash
 pip install esptool
-python -m esptool --chip esp32 --port COM9 --baud 115200 write_flash 0x10000 firmware/file_nap/ESP32_chinh_V5.28_app.bin
+python -m esptool --chip esp32 --port COM9 --baud 115200 write_flash 0x10000 firmware/file_nap/ESP32_chinh_V5.29_app.bin
 ```
 
 > [!WARNING]
@@ -287,24 +299,24 @@ Logic của xe được kiểm thử trên máy tính bằng Arduino giả lập
 
 ```bash
 cd firmware/fire_core/test
-g++ -std=c++11 -O2 -I.. -Imock_arduino -o t test_real_car_20261205b.cpp && ./t
+g++ -std=c++11 -O2 -I.. -Imock_arduino -o t test_real_car_20261206.cpp && ./t
 ```
 
-Bộ `test_real_car_20261205b.cpp` kiểm tra các thay đổi của V5.28:
+Bộ `test_real_car_20261206.cpp` kiểm tra các thay đổi của V5.29, dựng từ hai video ngày 06/12:
 
-- lệch tâm vòi;
-- phun ở 52 cm và 60 cm;
-- lùi từ 18 cm;
-- bánh trượt khi lùi;
-- tuần tra 3 phút trong phòng không đâm tường;
-- dừng ngay khi thấy lửa;
-- mất camera thì đứng yên.
+- bánh quay ngược thì dừng chờ người, không phun (V5.28 xoay mãi);
+- bánh đúng chiều thì không báo nhầm, kể cả khi lửa trôi chậm, xe quay nhanh hoặc chậm hơn số đoán;
+- siêu âm nhảy xa một nhịp lúc phun thì vẫn phun tới khi tắt lửa, xa kéo dài thì vẫn ngắt bơm;
+- camera nghi nhầm mỗi 20 giây thì xe vẫn đi tuần tiếp;
+- độ phủ phòng 4 × 3 m có vật cản, không va chạm, không kẹt góc.
 
-Hiện cả 18 bộ đều đạt.
+Bộ `test_real_car_20261205b.cpp` kiểm tra các thay đổi của V5.28 (tâm vòi, tầm phun, lùi, tuần tra, mất camera).
+
+Hiện cả 19 bộ đều đạt.
 
 ## 📚 Tài liệu thêm
 
-- [`CHANGELOG.md`](CHANGELOG.md): lịch sử phiên bản từ lúc bắt đầu tới V5.28.
+- [`CHANGELOG.md`](CHANGELOG.md): lịch sử phiên bản từ lúc bắt đầu tới V5.29.
 - [`docs/hardware/so_do_mach_tong.svg`](docs/hardware/so_do_mach_tong.svg): sơ đồ mạch tổng đầy đủ.
 - [`docs/HUONG_DAN.txt`](docs/HUONG_DAN.txt): hướng dẫn đầy đủ và ghi chú từng phiên bản.
 - [`docs/QUY_TRINH_AUTO.md`](docs/QUY_TRINH_AUTO.md): quy trình chạy chế độ Tự động.

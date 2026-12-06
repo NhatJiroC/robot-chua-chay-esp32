@@ -56,13 +56,31 @@ inline Config robotConfig() {
   config.backoffMaxMs = 4000;
   config.backoffMarginCm = 4.f;
   config.patrolMode = 2;
+  // V5.29 (video xe thật 06/12/2026 14:29 và 14:33):
+  //  * Tuần tra "chỉ thấy quay": tuần tiếp sau khi bị ngắt thay vì xoay lại vòng, chọn hướng thoáng nhất sau vòng nhìn,
+  //    gặp tường xoay bên/góc ngẫu nhiên ưu tiên hướng thoáng, đoạn đi dài hơn khi trước mặt trống; 4 đoạn mới nhìn
+  //    quanh một vòng (cũ: 3).
+  //  * Bánh quay ngược lệnh (lệnh quay phải mà ảnh trôi như quay trái) 2 lần -> dừng, chờ người, không "né lửa" mãi.
+  //  * Siêu âm nhảy xa một nhịp lúc đang phun có nước không ngắt bơm ngay (chờ 1 s như phun liên tục đã định).
+  config.patrolSmart = true;
+  config.patrolSpinEveryLegs = 4;
+  config.wrongTurnLimit = 2;
+  config.sprayFarGrace = true;
   return config;
+}
+
+// Cấu hình xe V5.28 (tuần tra luôn bắt đầu bằng vòng 360°, gặp tường đổi bên luân phiên; không kiểm chiều xoay; số đo
+// xa một nhịp lúc phun ngắt bơm ngay). Chỉ để bộ kiểm thử 06/12 so sánh và tái hiện video.
+inline Config robotConfigV528() {
+  Config c = robotConfig();
+  c.patrolSmart = false; c.patrolSpinEveryLegs = 3; c.wrongTurnLimit = 0; c.sprayFarGrace = false;
+  return c;
 }
 
 // Cấu hình xe V5.27 (phun 40..50 cm, lùi từng nhịp 130 PWM, quỹ 3 s, nước coi như rơi đúng tâm ảnh, không tuần tra).
 // Chỉ để bộ kiểm thử 05/12 lúc 17:00 tái hiện đúng hành vi đã ghi lại.
 inline Config robotConfigV527() {
-  Config c = robotConfig();
+  Config c = robotConfigV528();
   c.sprayMinCm = 40.f; c.sprayMaxCm = 50.f; c.aimX = 0; c.aimY = 0;
   c.backoffContinuous = false; c.backoffPwm = 130; c.backoffMaxMs = 3000; c.backoffMarginCm = 3.f;
   c.patrolMode = 0;

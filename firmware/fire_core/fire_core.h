@@ -79,7 +79,8 @@ enum Block : uint32_t {
   B_SMOKE_NO_FIRE= 1u << 18,  // có khói, xoay hết vòng vẫn không thấy lửa (khuất sau vật cao?) — báo người
   B_CAMERA_MOUNT = 1u << 19,  // camera cố định chưa đo mốc ngắm của vòi
   B_MOUNT_RANGE  = 1u << 20,  // ở gần hơn khoảng cách đã hiệu chuẩn
-  B_AUTO_PUMP_OFF = 1u << 21
+  B_AUTO_PUMP_OFF = 1u << 21,
+  B_TURN_REVERSED = 1u << 22  // V5.29: ảnh cho thấy thân xoay NGƯỢC lệnh (bánh đổi bên / hw_config sai) — chờ người
 };
 
 enum Reason : uint8_t {
@@ -331,6 +332,31 @@ struct Config {
   float    patrolWallCm = 45, patrolPivotCm = 30;
   int16_t  patrolPwm = 140;
   uint8_t  patrolBackMax = 3, patrolSpinEveryLegs = 3;
+  // V5.29 (video xe thật 06/12/2026 14:29, 14:33): tuần tra "chỉ thấy quay". Mỗi lần bị ngắt (camera "nghi" người, đồ
+  // đỏ...) V5.28 tuần lại từ đầu bằng một vòng 360°, gặp tường thì luân phiên trái/phải và đi ngay hướng trống đầu tiên.
+  // patrolSmart:
+  //  * Đã nhìn quanh một vòng trong patrolSpinFreshMs thì tuần tiếp bằng đoạn đi, không xoay lại vòng.
+  //  * Hết vòng nhìn quanh: xoay tiếp (cùng chiều) tới hướng có khoảng trống >= patrolPickRatio * hướng thoáng nhất vừa
+  //    đo (siêu âm sau khi đứng yên), rồi mới đi — "chọn lối thoáng nhất" thay vì đi theo hướng đang đứng.
+  //  * Gặp tường: chọn bên xoay ngẫu nhiên, xoay ít nhất patrolTurnDeg + ngẫu nhiên 0..patrolTurnRandDeg, ưu tiên hướng
+  //    thoáng (>= patrolGoodCm hoặc ngoài tầm); quá nửa vòng mới nhận hướng chỉ vừa đủ chỗ đi. Kiểu "dội tường ngẫu
+  //    nhiên" của robot hút bụi không có bản đồ: phủ phòng tốt hơn đi qua đi lại một đường.
+  //  * Trước mặt thoáng xa (>= patrolLongCm hoặc ngoài tầm): đoạn đi dài patrolLegLongMs thay cho patrolLegMs.
+  bool     patrolSmart = false;
+  uint32_t patrolSpinFreshMs = 60000, patrolLegLongMs = 4000;
+  float    patrolPickRatio = 0.8f, patrolTurnRandDeg = 90, patrolGoodCm = 100, patrolLongCm = 150;
+  // V5.29: cùng video: lệnh "quay phải" làm ảnh trôi như xe quay TRÁI (hai bên bánh đổi chỗ sau khi sửa phần cứng, app
+  // đang chạy vẫn gửi H MAP cũ) -> AUTO căn hướng đẩy ngọn lửa ra mép ảnh ("né lửa"), phun trượt. Mỗi nhịp xoay tại chỗ
+  // chiều d phải làm góc của một vật đứng yên đổi khoảng -d * (góc xoay). Ảnh đã ổn định sau nhịp cho thấy góc lửa đổi
+  // CÙNG chiều d ít nhất max(wrongTurnMinDeg, nửa góc dự kiến) -> một lần "xoay ngược". wrongTurnLimit lần trong
+  // wrongTurnWindowMs (không xen lần xoay đúng) -> dừng bánh, chờ người (B_TURN_REVERSED). 0 = tắt.
+  uint8_t  wrongTurnLimit = 0;
+  float    wrongTurnMinDeg = 3;
+  uint32_t wrongTurnWindowMs = 30000;
+  // V5.29: cùng video: đang phun ở 44 cm thì siêu âm nhảy 125 cm (búp sóng lọt qua đế nến nhỏ, trúng tường sau) -> bơm
+  // ngắt ngay "vì khoảng cách". Phun có nước: số đo XA hơn tầm phun chỉ ngắt bơm khi kéo dài wetSprayRangeGraceMs
+  // (camera vẫn phải thấy lửa đúng chỗ như cũ). Gần hơn tầm phun vẫn ngắt ngay.
+  bool     sprayFarGrace = false;
 };
 
 // V5.24: khoảng cách gần nhất được phép tới CHÍNH đám lửa (tầm phun dưới, cũng là cận dưới của mốc vòi H MOUNT).
@@ -496,6 +522,10 @@ class Core {
     needOperator_ = false; resetDetour();   // người đã can thiệp (đổi chế độ): được thử đi vòng lại từ đầu
     smokeNoFire_ = false; haveSearchEnd_ = false;   // và được xoay tìm lại ngay
     havePatrolEnd_ = false;                          // V5.28: tuần tra lại từ đầu
+    haveFullSpin_ = false; pLegs_ = 0;               // V5.29: bật lại AUTO thì nhìn quanh lại một vòng
+    pInterrupted_ = false; pSeek_ = false; pFullSpin_ = false; pPicking_ = false;
+    wrongTurns_ = 0; turnFault_ = false; wtRefValid_ = false;   // V5.29: người đã đổi chế độ
+    wtPivMs_ = 0; wtPivDir_ = 0; wtPivMixed_ = false; wtFwd_ = false;
     visualCount_ = visualPivots_ = 0;
     wallWatchUsed_ = false;
     haveVisualFrame_ = false;
@@ -536,6 +566,7 @@ class Core {
     if (pump_ && !cfg.continuousWetPump)
       budgetUsed_ = dt > UINT32_MAX - budgetUsed_ ? UINT32_MAX : budgetUsed_ + dt;
     const bool budgetOk = cfg.continuousWetPump || budgetUsed_ < cfg.budgetMs;
+    if (wtPivLast_) wtPivMs_ += dt;   // V5.29: thời gian lệnh xoay của vòng trước thật sự chạy
 
     evaluate(now);
     int16_t L = 0, R = 0; bool P = false;
@@ -591,6 +622,12 @@ class Core {
       tDriveStop_ = now;  // thời điểm cuối cùng còn lệnh bánh
       fixedTargetValid_ = false;  // tọa độ ảnh cũ không còn cùng tư thế với thân xe
     }
+    // V5.29: ghi lại nhịp xoay tại chỗ đã xuất (để so với ảnh ổn định kế tiếp); tiến/lùi/rẽ cung xen vào thì bỏ so.
+    wtPivLast_ = 0;
+    if (L && R && (L > 0) != (R > 0)) {
+      wtPivLast_ = L > 0 ? 1 : -1;
+      if (!wtPivDir_) wtPivDir_ = wtPivLast_; else if (wtPivDir_ != wtPivLast_) wtPivMixed_ = true;
+    } else if (L || R) wtFwd_ = true;
 
     out_.left = clamp16(L, -255, 255); out_.right = clamp16(R, -255, 255);
     out_.pump = P; out_.panDeg = pan_; out_.tiltDeg = tilt_;
@@ -736,6 +773,17 @@ class Core {
   uint8_t pPhase_ = PP_LOOK, pBacks_ = 0, pLegs_ = 0; int8_t pDir_ = 1; bool pNeedBack_ = false, pSeek_ = false;
   uint32_t tPPhase_ = 0, pUntil_ = 0, tPRef_ = 0, tPatrolEnd_ = 0; bool havePatrolEnd_ = false;
   float pSpun_ = 0, pGoal_ = 0, pRefCm_ = 0;
+  // V5.29 tuần tra: hướng thoáng nhất trong vòng nhìn đang làm, đang xoay tới hướng đó, góc tối thiểu của lượt tìm lối,
+  // lần nhìn quanh trọn vòng gần nhất, bộ số ngẫu nhiên.
+  float pBestCm_ = 0, pPickSpun_ = 0, pSeekMin_ = 0; bool pPicking_ = false, pFullSpin_ = false, pSeekFlipped_ = false;
+  uint32_t tFullSpin_ = 0; bool haveFullSpin_ = false; uint32_t rng_ = 0x2545F491u;
+  // V5.29 phát hiện xoay ngược: góc lửa ở ảnh ổn định trước nhịp xoay, mốc nhịp lúc đó, số lần ngược, lần gần nhất.
+  // Nhịp xoay tính theo lệnh bánh THẬT đã xuất (mọi trạng thái): chiều, tổng ms, có đổi chiều / có tiến lùi xen vào.
+  float wtRefB_ = 0; bool wtRefValid_ = false, turnFault_ = false, wtPivMixed_ = false, wtFwd_ = false;
+  uint32_t tWtRef_ = 0, tWrongTurn_ = 0, wtPivMs_ = 0, wtLostSeq_ = 0; int8_t wtPivDir_ = 0, wtPivLast_ = 0;
+  uint8_t wrongTurns_ = 0, wtLostN_ = 0;
+  // V5.29 tuần tra bị ngắt (có phiếu): nhớ để tuần TIẾP (vòng nhìn đang dở, lượt tìm lối) thay vì làm lại từ đầu.
+  bool pInterrupted_ = false; uint32_t tPatrolLeft_ = 0;
   bool sonarSeen_ = false; uint32_t tSonarValid_ = 0;   // lần cuối siêu âm đo được (để biết cảm biến còn sống)
   // Xoay tìm khi chỉ có khói
   bool smokeDense_ = false, smokeOnly_ = false, smokeNoFire_ = false, haveSearchEnd_ = false;
@@ -915,6 +963,7 @@ class Core {
     if (camPos_ && poseAtCapture(cp, ct)) {
       cb = cp + imageAngle(cam_.xErr, cfg.camHfovDeg);
       bearingValid_ = true; bearing_ = cb;
+      checkTurnDirection(now, cb);
       // Thân xe đang xoay thì góc so với thân chưa ổn định: không ghi nhớ.
       if (!burst_ && frameAfter(burstEnd_ + cfg.bodySettleMs) && frameAfter(tModeChange_)) {
         seenValid_ = true; seenPan_ = cb; seenTilt_ = targetPitch(ct); tSeen_ = now;
@@ -933,6 +982,7 @@ class Core {
     }
     else if (flameDir()) { bearingValid_ = true; bearing_ = sectorAngle(sector_); }
     else bearingValid_ = false;
+    checkTurnLost(now);
     // Camera thấy lửa trong lúc servo đang quét: vẫn ghi nhớ gần đúng để mất dấu thì quay lại đúng chỗ
     // (cũ/bản trước: quét tiếp đi nơi khác, B05 lửa ở mép khung bị bỏ qua 3 lần).
     if (camPos_ && !burst_ && frameAfter(burstEnd_ + cfg.bodySettleMs) && frameAfter(tModeChange_) &&
@@ -942,6 +992,44 @@ class Core {
     }
     // Mất dấu (không tính lúc phun/nghỉ: camera bị nước che, lửa vẫn trôi như cũ) thì bỏ tốc độ cũ.
     if (!camPos_ && since(now, tSeen_) > 600 && state_ != ST_SPRAY && state_ != ST_REST) { tgtVValid_ = false; lastCapValid_ = false; tgtVN_ = 0; }
+  }
+  // V5.29: ảnh chụp khi thân đã đứng yên (hết lệnh bánh + bodySettleMs) so với ảnh ổn định trước nhịp xoay. Xoay tại chỗ
+  // chiều d (d = +1: trái tiến, phải lùi = quay phải) làm góc vật đứng yên giảm d * góc xoay. Góc lửa lại đổi CÙNG chiều
+  // d -> bánh quay ngược lệnh. Tiến/lùi xen giữa (thị sai), đổi chiều giữa chừng, ảnh tham chiếu cũ quá 4 s: không so.
+  void checkTurnDirection(uint32_t now, float cb) {
+    if (!cfg.wrongTurnLimit || mode_ != MODE_AUTO || estop_) { wtRefValid_ = false; return; }
+    if (!turnSettled()) return;
+    wtLostN_ = 0;
+    if (wtRefValid_ && wtPivMs_ > 0 && !wtPivMixed_ && !wtFwd_ && since(now, tWtRef_) <= 4000) {
+      const float moved = (cb - wtRefB_) * wtPivDir_;          // > 0: trôi cùng chiều lệnh xoay
+      const float expect = turnRate_ * wtPivMs_;
+      // Xe thật quay chậm hơn số đoán (video 06/12: 5..11° mỗi nhịp) nên chỉ đòi 1/4 góc dự kiến.
+      if (moved >= fmaxf(cfg.wrongTurnMinDeg, 0.25f * expect)) wrongTurnStrike(now);
+      else if (moved <= -fmaxf(1.f, 0.25f * expect)) wrongTurns_ = 0;   // đã thấy xoay đúng chiều
+    }
+    wtRefB_ = cb; wtRefValid_ = true; tWtRef_ = now;
+    wtPivMs_ = 0; wtPivDir_ = 0; wtPivMixed_ = false; wtFwd_ = false;
+  }
+  bool turnSettled() const {
+    return out_.left == 0 && out_.right == 0 && frameAfter(tDriveStop_ + cfg.bodySettleMs) && frameAfter(tModeChange_);
+  }
+  void wrongTurnStrike(uint32_t now) {
+    if (wrongTurns_ && since(now, tWrongTurn_) > cfg.wrongTurnWindowMs) wrongTurns_ = 0;
+    ++wrongTurns_; tWrongTurn_ = now;
+    if (wrongTurns_ >= cfg.wrongTurnLimit) turnFault_ = true;
+  }
+  // Xoay VỀ PHÍA lửa (chiều nhịp = bên của góc lửa trước nhịp) mà sau đó 5 ảnh ổn định liền không còn lửa, cảm biến
+  // lửa cũng không thấy nó ở bên kia (xoay lố) -> lửa đã bị đẩy ra ngoài khung: tính một lần xoay ngược.
+  void checkTurnLost(uint32_t now) {
+    if (!cfg.wrongTurnLimit || mode_ != MODE_AUTO || estop_ || camPos_ || !camUsable_ || !wtRefValid_) return;
+    if (!wtPivMs_ || wtPivMixed_ || wtFwd_ || since(now, tWtRef_) > 6000) return;
+    if (absf(wtRefB_) < 2.f || (wtRefB_ > 0 ? 1 : -1) != wtPivDir_ || !turnSettled()) return;
+    if (cam_.seq == wtLostSeq_) return;
+    wtLostSeq_ = cam_.seq;
+    const int8_t otherSide = wtPivDir_ > 0 ? 0 : 2;
+    if (++wtLostN_ >= 5 && !(flameDir() && (sector_ == otherSide || sector_ == 1))) {
+      wrongTurnStrike(now); wtRefValid_ = false; wtLostN_ = 0;
+    }
   }
   // Độ dịch đón trước (độ) cho mục tiêu đang trôi, tính tới lúc dự kiến chụp ảnh kiểm tra tiếp theo.
   float trackLead() const {
@@ -1122,10 +1210,38 @@ class Core {
     return sonarMeasuredTime_ && sonar_.noTargetPulse && noTargetCount_ >= 2 && since(now, tSonar_) <= cfg.noTargetFreshMs;
   }
   void startPatrol(uint32_t now) {
-    burst_ = false; pBacks_ = 0; pLegs_ = 0; pNeedBack_ = false; pSeek_ = false;
+    burst_ = false; pBacks_ = 0; pNeedBack_ = false; pPicking_ = false;
     patrolPhase(PP_LOOK, now);
-    pSpun_ = 0; pGoal_ = cfg.patrolSpinDeg;
-    enter(ST_PATROL, R_PATROL_SPIN, now);
+    if (!cfg.patrolSmart) pLegs_ = 0;
+    // V5.29: bị ngắt vì nghi lửa (xác minh không có) chưa lâu: làm TIẾP — vòng nhìn đang dở xoay nốt phần còn lại,
+    // đang tìm lối thì tìm tiếp, đang đi thì đi tiếp. Thân có thể đã xoay lúc xác minh: các góc chỉ là gần đúng.
+    const bool resume = cfg.patrolSmart && cfg.patrolMode >= 2 && pInterrupted_ &&
+                        since(now, tPatrolLeft_) <= cfg.patrolSpinFreshMs;
+    pInterrupted_ = false;
+    if (resume && (pSeek_ || (pFullSpin_ && pSpun_ < pGoal_))) {
+      enter(ST_PATROL, pSeek_ ? R_PATROL_WALL : R_PATROL_SPIN, now);
+      return;
+    }
+    pSeek_ = false;
+    // Vừa nhìn quanh trọn vòng: tuần tiếp bằng đoạn đi.
+    const bool fresh = resume || (cfg.patrolSmart && cfg.patrolMode >= 2 && haveFullSpin_ &&
+                                  since(now, tFullSpin_) <= cfg.patrolSpinFreshMs);
+    pSpun_ = 0; pGoal_ = fresh ? 0.f : cfg.patrolSpinDeg; pFullSpin_ = !fresh; pBestCm_ = 0;
+    enter(ST_PATROL, fresh ? R_PATROL_DRIVE : R_PATROL_SPIN, now);
+  }
+  uint32_t nextRand(uint32_t now) { rng_ = rng_ * 1664525u + 1013904223u + now; return rng_ >> 8; }
+  // Bắt đầu xoay tìm lối. V5.28: đổi bên ở mỗi bức tường mới (flip), đủ patrolTurnDeg là nhận hướng trống đầu tiên.
+  // V5.29 (patrolSmart): bên xoay và góc tối thiểu ngẫu nhiên.
+  void startSeek(uint32_t now, bool flip) {
+    pSeek_ = true; pPicking_ = false; pFullSpin_ = false; pSeekFlipped_ = false; pSpun_ = 0; pGoal_ = cfg.patrolSeekMaxDeg;
+    if (cfg.patrolSmart) {
+      const uint32_t r = nextRand(now);
+      pDir_ = (r & 1u) ? 1 : -1;
+      pSeekMin_ = cfg.patrolTurnDeg + cfg.patrolTurnRandDeg * (float)((r >> 1) % 1001u) / 1000.f;
+    } else {
+      if (flip) pDir_ = (int8_t)-pDir_;
+      pSeekMin_ = cfg.patrolTurnDeg;
+    }
   }
   void patrolPhase(uint8_t p, uint32_t now) { pPhase_ = p; tPPhase_ = now; }
   void patrolTurnBurst(uint32_t now, int16_t& L, int16_t& R) {
@@ -1145,6 +1261,7 @@ class Core {
     // Có dấu hiệu bất kỳ: dừng ngay, trả cho luồng xác minh / căn hướng thường.
     if (votes_) {
       burst_ = false; burstEnd_ = now;
+      pInterrupted_ = true; tPatrolLeft_ = now;   // V5.29: nhớ chỗ đang tuần để làm tiếp nếu chỉ là nghi nhầm
       if (evidence2_) startAlign(now, R_EVIDENCE_2); else enter(ST_SUSPECT, R_EVIDENCE_1, now);
       return;
     }
@@ -1160,7 +1277,11 @@ class Core {
       case PP_TURN:
         // Góc trước của thân quét gần tường khi xoay: quá gần thì dừng, lùi rồi mới xoay tiếp.
         if (echo && sonar_.cm < cfg.patrolPivotCm) {
-          pNeedBack_ = true; burst_ = false; burstEnd_ = now; patrolPhase(PP_LOOK, now); return;
+          pNeedBack_ = true; burst_ = false; burstEnd_ = now; patrolPhase(PP_LOOK, now);
+          // V5.29: đang xoay tìm lối mà mũi xe quét sát vật = đang xoay VÀO vật (bên ngẫu nhiên chọn trúng phía có vật):
+          // đổi sang xoay chiều kia một lần, đếm góc lại từ đầu, thay vì xoay tiếp và lùi tới hết lượt.
+          if (cfg.patrolSmart && pSeek_ && !pSeekFlipped_) { pSeekFlipped_ = true; pDir_ = (int8_t)-pDir_; pSpun_ = 0; }
+          return;
         }
         if (!atOrAfter(now, pUntil_)) { commandPivot(pDir_, L, R); return; }
         burst_ = false; burstEnd_ = now; patrolPhase(PP_LOOK, now);
@@ -1177,13 +1298,15 @@ class Core {
         if (sonarOk_ && sonar_.cm <= pRefCm_ - cfg.progressCm) { pRefCm_ = sonar_.cm; tPRef_ = now; }
         const bool stuck = sonarOk_ && since(now, tPRef_) >= cfg.noProgressMs;   // lệnh tiến mà tường không lại gần
         if (wall || stuck) {
-          // Gặp tường: lùi một chút rồi xoay tìm hướng trống. Đổi bên ở mỗi bức tường mới.
-          pNeedBack_ = true; pSeek_ = true; pSpun_ = 0; pGoal_ = cfg.patrolSeekMaxDeg; pDir_ = (int8_t)-pDir_;
+          // Gặp tường: lùi một chút rồi xoay tìm hướng trống. V5.28 đổi bên ở mỗi bức tường mới; V5.29 bên ngẫu nhiên.
+          pNeedBack_ = true; startSeek(now, true);
           reason_ = R_PATROL_WALL; patrolPhase(PP_LOOK, now); return;
         }
         if (!clear || atOrAfter(now, pUntil_)) {
           ++pLegs_;
-          if (cfg.patrolSpinEveryLegs && pLegs_ % cfg.patrolSpinEveryLegs == 0) { pSpun_ = 0; pGoal_ = cfg.patrolSpinDeg; }
+          if (cfg.patrolSpinEveryLegs && pLegs_ % cfg.patrolSpinEveryLegs == 0) {
+            pSpun_ = 0; pGoal_ = cfg.patrolSpinDeg; pFullSpin_ = true; pBestCm_ = 0;
+          }
           patrolPhase(PP_LOOK, now); return;
         }
         L = R = cfg.patrolPwm;
@@ -1210,28 +1333,59 @@ class Core {
       L = R = (int16_t)-cfg.backoffPwm;
       return;
     }
+    const float lookCm = noTarget ? 400.f : sonar_.cm;   // khoảng trống trước mặt ở hướng đang đứng
     if (pSeek_) {                      // xoay tìm hướng trống sau khi gặp tường
       reason_ = R_PATROL_WALL;
-      if (pSpun_ >= cfg.patrolTurnDeg && driveRoom) pSeek_ = false;
-      else if (pSpun_ >= pGoal_) { giveUp(now, B_PATH_BLOCKED); return; }   // quay hết vòng vẫn không có lối
+      // V5.29: ưu tiên hướng thoáng; quá nửa vòng sau góc tối thiểu mới nhận hướng chỉ vừa đủ chỗ đi.
+      // Chỗ chật (đã phải lùi thêm vì mũi xe quét sát vật khi xoay): xoay thêm để chọn hướng thoáng chỉ làm lùi tiếp
+      // tới hết lượt rồi đứng chờ người -> nhận ngay hướng đi được đầu tiên sau patrolTurnDeg như V5.28.
+      const bool good = noTarget || sonar_.cm >= cfg.patrolGoodCm;
+      const bool tight = pBacks_ >= 2;
+      const bool done = cfg.patrolSmart && !tight
+                            ? pSpun_ >= pSeekMin_ && (good || (driveRoom && pSpun_ >= pSeekMin_ + 180.f))
+                            : pSpun_ >= cfg.patrolTurnDeg && driveRoom;
+      if (done) pSeek_ = false;
+      else if (pSpun_ >= pGoal_) {
+        if (cfg.patrolSmart && driveRoom) pSeek_ = false;
+        else { giveUp(now, B_PATH_BLOCKED); return; }   // quay hết vòng vẫn không có lối
+      }
       else { patrolTurnBurst(now, L, R); return; }
     } else if (pSpun_ < pGoal_) {      // xoay nhìn quanh
       reason_ = R_PATROL_SPIN;
+      if (cfg.patrolSmart) pBestCm_ = fmaxf(pBestCm_, lookCm);
       patrolTurnBurst(now, L, R);
       return;
+    } else if (cfg.patrolSmart && pFullSpin_ && cfg.patrolMode >= 2) {
+      // V5.29: hết vòng nhìn quanh: xoay tiếp cùng chiều tới hướng thoáng (>= patrolPickRatio * thoáng nhất đã đo).
+      if (!pPicking_) {
+        pBestCm_ = fmaxf(pBestCm_, lookCm);
+        haveFullSpin_ = true; tFullSpin_ = now; pPicking_ = true; pPickSpun_ = pSpun_;
+      }
+      const float want = fmaxf(cfg.patrolWallCm + cfg.clearanceResumeMarginCm, cfg.patrolPickRatio * pBestCm_);
+      if (!(noTarget || sonar_.cm >= want) && pSpun_ - pPickSpun_ < cfg.patrolSpinDeg) {
+        reason_ = R_PATROL_SPIN;
+        patrolTurnBurst(now, L, R);
+        return;
+      }
+      pPicking_ = false; pFullSpin_ = false;
     }
     if (cfg.patrolMode < 2) { endPatrol(now, ST_IDLE, R_NO_EVIDENCE); return; }   // chỉ xoay nhìn: nghỉ rồi xoay lại
     // Đi một đoạn: phía trước phải trống quá patrolWallCm (đo được) hoặc "ngoài tầm" liền nhau.
-    if (!driveRoom) { pSeek_ = true; pSpun_ = 0; pGoal_ = cfg.patrolSeekMaxDeg; return; }
+    if (!driveRoom) { startSeek(now, false); return; }
     pBacks_ = 0;
     pRefCm_ = echo ? sonar_.cm : 1e6f; tPRef_ = now;
-    pUntil_ = now + cfg.patrolLegMs;
+    pUntil_ = now + (cfg.patrolSmart && lookCm >= cfg.patrolLongCm ? cfg.patrolLegLongMs : cfg.patrolLegMs);
     reason_ = R_PATROL_DRIVE;
     patrolPhase(PP_DRIVE, now);
     L = R = cfg.patrolPwm;
   }
 
   void runAuto(uint32_t now, bool budgetOk, int16_t& L, int16_t& R, bool& P) {
+    // V5.29: ảnh cho thấy bánh quay ngược lệnh: không xoay, không tiến, không phun nữa; người kiểm tra dây / hw_config.
+    if (turnFault_) {
+      turnFault_ = false; wrongTurns_ = 0; wtRefValid_ = false;
+      resetDetour(); giveUp(now, B_TURN_REVERSED); return;
+    }
     if (!evidence2_) block_ |= veto_ ? B_CAM_VETO : B_VOTES;
     if (state_ == ST_APPROACH && reason_ == R_CHECK_TARGET) {
       checkTargetApproach(now, L, R);
@@ -1462,8 +1616,10 @@ class Core {
         const uint32_t t = since(now, tState_);
         if (!budgetOk) { enter(ST_REST, R_BUDGET_EMPTY, now); break; }
         if (!cfg.permitAutoPump) { block_ |= B_AUTO_PUMP_OFF; enter(ST_REST, R_PULSE_END, now); break; }
+        // V5.29: phun có nước thì số đo XA hơn tầm phun được bỏ qua tối đa wetSprayRangeGraceMs (xem sprayFarGrace).
+        const bool farGrace = cfg.sprayFarGrace && cfg.wetSpraySightTimeoutMs;
         if (cfg.sprayMinCm > 0 && sonarOk_ &&
-            (nearerThanSpray() || sonar_.cm > sprayUpperRange())) {
+            (nearerThanSpray() || (!farGrace && sonar_.cm > sprayUpperRange()))) {
           block_ |= nearerThanSpray() ? B_MOUNT_RANGE : B_OUT_OF_RANGE;
           enter(ST_REST, R_OUT_OF_RANGE, now); break;
         }
@@ -1471,7 +1627,9 @@ class Core {
           if (cfg.continuousWetPump) { runContinuousSpray(now, P); break; }
           // Ảnh lúc phun chỉ xác nhận mục tiêu còn ở đầu vòi, không phát lệnh lái hay ngắm.
           if (!sonarOk_) { block_ |= B_SONAR; enter(ST_REST, R_SONAR_INVALID, now); break; }
-          if (sonar_.cm > sprayUpperRange() || sprayTooNear()) {
+          if (sonar_.cm <= sprayUpperRange() && !sprayTooNear()) sprayLastRange_ = tSonar_;
+          if (sprayTooNear() || (sonar_.cm > sprayUpperRange() &&
+                                 (!farGrace || since(now, sprayLastRange_) >= cfg.wetSprayRangeGraceMs))) {
             block_ |= B_OUT_OF_RANGE; enter(ST_REST, R_OUT_OF_RANGE, now); break;
           }
           const float aimMargin = cfg.aimTol * 2.f;

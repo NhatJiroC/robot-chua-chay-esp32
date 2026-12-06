@@ -34,7 +34,7 @@
 
 namespace fc {
 
-static const char* const HIL_VERSION = "FIRE_CORE_HIL_V5.28";
+static const char* const HIL_VERSION = "FIRE_CORE_HIL_V5.29";
 static const unsigned long HIL_BAUD = 115200;
 
 struct TimedSonar {

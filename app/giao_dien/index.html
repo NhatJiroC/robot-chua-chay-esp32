@@ -730,7 +730,8 @@ const TOK = document.querySelector('meta[name=tok]').content;
 // Trạng thái hiện tại, không phải các mốc đã hoàn thành.
 const AUTO_PHASES = ['Theo dõi','Xác minh','Di chuyển','Căn vòi và phun','Đo lại'];
 const AUTO_BLOCK = {VETO:1<<3, SONAR:1<<4, SETTLE:1<<7, BUDGET:1<<9, TILT:1<<14,
-                    CAMERA:1<<12, PATH:1<<15, OPERATOR:1<<16, SMOKE:1<<17, SEARCH_DONE:1<<18, MOUNT:1<<19, MOUNT_RANGE:1<<20, PUMP_OFF:1<<21};
+                    CAMERA:1<<12, PATH:1<<15, OPERATOR:1<<16, SMOKE:1<<17, SEARCH_DONE:1<<18, MOUNT:1<<19, MOUNT_RANGE:1<<20, PUMP_OFF:1<<21,
+                    TURN_REVERSED:1<<22};
 const SHORT = ['thủ công','chờ','nghi ngờ','căn hướng','tiến tới','ngắm','phun','nghỉ','dừng khẩn','đi vòng','xoay tìm','chờ khoảng hở','chờ dời vật','lùi ngắn'];
 function freshOutputs(t, live){
   const age=t.tai.P_tuoi_ms;
@@ -759,6 +760,12 @@ function describeAuto(t, live, outputs){
     'Xe giữ bánh đứng yên. Khi khoảng cách ổn định 0,6 giây và có ảnh lửa mới cùng tín hiệu xác nhận, AUTO sẽ đánh giá lại đường đi.');
   if(has(AUTO_BLOCK.OPERATOR) || why==='NEED_OPERATOR'){
     const cause=t.ly_do_cho_nguoi;
+    // V2.27 / V5.29: lệnh quay phải mà ảnh trôi như xe quay trái -> lõi dừng thay vì "né lửa"
+    if(cause & AUTO_BLOCK.TURN_REVERSED){ const b=t.banh||{};
+      return phase(-1,'Bánh quay ngược lệnh xoay · xe đã dừng',
+        'Lõi xoay về phía lửa mà ảnh lại trôi ra xa. Đóng hẳn app rồi mở lại để gửi đúng sơ đồ bánh (đang gửi swap='+
+        (b.swap??'?')+' invL='+(b.invL??'?')+' invR='+(b.invR??'?')+'). Ở Thủ công bấm phím D: xe phải quay sang PHẢI. '+
+        'Vẫn ngược thì đổi "swap" 0↔1 trong app/hw_config.json, đóng app, mở lại.'); }
     if(cause & AUTO_BLOCK.MOUNT_RANGE) return phase(-1,'Lửa quá gần, xe lùi không đủ khoảng cách',
       'Bánh và bơm đã dừng. Kiểm tra phía sau xe, rồi dùng chế độ Thủ công để đặt lại khoảng cách.');
     if(cause===AUTO_BLOCK.SONAR) return phase(-1,'Đã dừng vì thiếu số đo siêu âm','Kiểm tra HC-SR04 rồi chuyển Thủ công → Tự động để thử lại.');
@@ -828,12 +835,12 @@ function describeAuto(t, live, outputs){
     case 'BACKOFF': return phase(2,'Lửa quá gần · đang lùi ra tầm phun',
       wheels('lùi thẳng một mạch','Xe dừng để đo lại khoảng cách và ảnh trước khi lùi tiếp. Bơm đang tắt.'));
     case 'PATROL':
-      if(why==='PATROL_WALL') return phase(0,'Gặp tường · lùi một chút rồi quay',
-        wheels(t.L*t.R<0?'xoay tìm hướng trống':'lùi thẳng một chút','Xe dừng đo lại siêu âm trước khi xoay tiếp.'));
+      if(why==='PATROL_WALL') return phase(0,'Gặp vật · lùi một chút rồi xoay tìm lối',
+        wheels(t.L*t.R<0?'xoay tìm hướng thoáng':'lùi thẳng một chút','Bên xoay và góc ngẫu nhiên, ưu tiên hướng trống xa. Xe dừng đo lại siêu âm giữa các nhịp.'));
       if(why==='PATROL_DRIVE') return phase(0,'Không thấy lửa · đang đi tuần',
-        wheels('tiến chậm','Xe dừng nhìn rồi đi đoạn tiếp. Siêu âm báo gần thì dừng.'));
+        wheels('tiến chậm','Camera vẫn dò lửa khi đi. Trước mặt trống xa thì đi đoạn dài hơn; siêu âm báo gần thì dừng.'));
       return phase(0,'Không thấy lửa · xoay thân nhìn quanh',
-        wheels('xoay tại chỗ','Xe đứng yên để camera nhìn trước nhịp xoay tiếp theo.'));
+        wheels('xoay tại chỗ','Xe đứng yên để camera nhìn trước nhịp xoay tiếp theo, xong vòng thì quay về hướng thoáng nhất rồi đi.'));
     case 'DETOUR': return phase(2,'Đang xử lý vật chắn',
       wheels(t.L*t.R<0?'xoay dò hướng khác':'đi vòng từng đoạn','Xe dừng để đo khoảng cách và chọn hướng tiếp theo.'));
     case 'AIM': return phase(3,'Đang căn vòi',has(AUTO_BLOCK.SETTLE) ? 'Xe chờ thân ổn định trước khi phun.'
@@ -908,7 +915,7 @@ $('b-auto').onclick = async ()=>{
   const preview=!T.gia && !T.tai.yeu_cau;
   let h = '';
   if(preview) h += '<p><b>Tải thật đang tắt.</b> Có thể xem lõi xử lý. Để xe di chuyển, chọn Thủ công, bật Tải thật rồi chọn Tự động.</p>';
-  if(T.tai.yeu_cau) h += '<p><b>Tải đang bật.</b> Xe có thể bắt đầu xoay hoặc tiến. '+(T.moc_da_nhan?'Lõi có thể phun khi đủ điều kiện.':'Bơm tự động đang khóa vì thiếu mốc camera–vòi.')+'</p>';
+  if(T.tai.yeu_cau) h += '<p><b>Tải đang bật.</b> Xe có thể bắt đầu xoay hoặc tiến. '+(T.moc_da_nhan||T.can_moc===false?'Lõi có thể phun khi đủ điều kiện.':'Bơm tự động đang khóa vì thiếu mốc camera–vòi.')+'</p>';
   if(!T.gia && T.ho_tro_bom_lien_tuc && !T.bom_co_nuoc) h += '<p>Để AUTO phun, xác nhận đầu hút ngập nước ở Thủ công khi tải đang tắt.</p>';
   if(bad.length) h += '<p>Còn ' + bad.length + ' mục chưa đạt:</p><ul>' + bad.map(k=>'<li><b>'+esc(k.ten)+'</b> — '+esc(k.chi_tiet)+'</li>').join('') + '</ul>';
   if(await ask('Chuyển sang Tự động?', h, preview?'Xem thử AUTO':'Chuyển sang Tự động', !!T.tai.yeu_cau)) cmd('AUTO');
@@ -1318,7 +1325,8 @@ function render(t){
     hv.style.top=((fh-dh)/2+(.5-Math.max(-1,Math.min(1,tv[1]))/2)*dh).toFixed(0)+'px'; }
   const hp=$('hud-pt');
   const tapTay = !t.gia && t.ten_trang_thai==='MANUAL', dgs = (t.tay && t.tay.dang) || {};
-  const doiMoc = t.ho_tro_moi && t.che_do_thuc==='AUTO' && !t.moc_da_nhan;
+  // V2.27: bo V5.27+ (vòi cố định) không dùng mốc camera–vòi -> không báo "bơm khóa vì mốc"
+  const doiMoc = t.ho_tro_moi && t.che_do_thuc==='AUTO' && !t.moc_da_nhan && t.can_moc!==false;
   hp.textContent = KT.servo ? 'servo khoá · chưa có góc'
                  : tapTay ? ((dgs.pan||dgs.tilt) ? 'servo đang quay (tay cầm)' : 'servo nhấn–nhả · không có góc')
                  : doiMoc ? 'Bơm AUTO đang khóa · chưa nhận mốc camera–vòi'

@@ -1,4 +1,35 @@
-﻿ROBOT CHỮA CHÁY · APP V2.26 · ESP32 CHÍNH V5.28
+﻿ROBOT CHỮA CHÁY · APP V2.27 · ESP32 CHÍNH V5.29
+
+APP V2.27 + ESP32 CHÍNH V5.29 (06/12/2026, theo hai video chạy xe lúc 14:29 và 14:33).
+
+TRƯỚC TIÊN: ĐÓNG HẲN APP CŨ. Trong hai video, xe quay ngược vì cửa sổ app được mở từ trước khi sửa "swap": 1 trong app/hw_config.json. Vì vậy app vẫn gửi sơ đồ bánh cũ. Bánh quay ngược nên:
+   - tay cầm ngang bị ngược;
+   - ở Tự động, xe "né lửa";
+   - nước phun trượt.
+Tắt mọi cửa sổ app, kể cả cửa sổ đen. Mở Robot_WiFi\MO_ROBOT_WIFI.cmd của bản này rồi chọn 2.
+Ở Thủ công, bật Tải thật rồi bấm phím D (hoặc gạt cần trái sang phải): xe phải quay sang PHẢI. Nếu xe vẫn quay sang trái, đổi "swap" 0 <-> 1 trong app/hw_config.json, đóng app rồi mở lại.
+Mỗi lần nối xe, nhật ký app ghi dòng "Sơ đồ bánh: swap=... invL=... invR=...". App V2.27 cũng tự đọc lại hw_config.json mỗi lần nối lại xe nếu tệp đã đổi. Dù vậy, chắc nhất vẫn là đóng hẳn app rồi mở lại.
+
+Mục 1 đến 3 chỉ có sau khi nạp lại ESP32 chính (NAP_FIRMWARE.cmd, mục 1). App V2.27 vẫn chạy được với ESP32 V5.28 đang có trên xe.
+
+1. Bánh quay ngược lệnh thì xe dừng. Xe xoay về phía lửa mà ảnh lại trôi ra xa hai lần, hoặc lửa mất ngay sau nhịp xoay. Khi đó xe dừng bánh, không phun, và giao diện báo "Bánh quay ngược lệnh xoay · xe đã dừng" kèm cách sửa. Xe không còn xoay mãi đẩy lửa ra mép ảnh.
+
+2. Đang phun có nước, siêu âm nhảy xa một nhịp thì bơm không ngắt nữa. Trong video 14:33, xe đang phun ở 44 cm thì siêu âm báo 125 cm một nhịp. Bây giờ phải xa liền khoảng 1 giây thì bơm mới ngắt.
+
+3. Đi tuần kiểu robot hút bụi:
+   - Camera nghi nhầm (người, đồ đỏ) rồi thôi thì xe đi tuần tiếp, không xoay lại một vòng từ đầu.
+   - Xong vòng nhìn quanh, xe quay về hướng thoáng nhất rồi mới đi. Trước mặt trống xa thì xe đi đoạn dài 4 giây.
+   - Gặp vật, xe xoay sang bên ngẫu nhiên một góc ngẫu nhiên 60 đến 150 độ, ưu tiên hướng trống từ 1 m trở lên. Nếu mũi xe quét sát vật khi xoay thì xe đổi chiều xoay.
+   - Cứ 4 đoạn đi, xe mới nhìn quanh một vòng.
+   Trên mô phỏng phòng 4 x 3 m có 2 hộp, trong 5 phút xe đi qua gần gấp đôi phần sàn so với V5.28, và camera nhìn được 92% sàn.
+   Xe chỉ có siêu âm phía trước, nên có thể quệt góc vật nằm bên sườn. Khi đó xe tự gỡ sau khoảng 2 đến 3 giây. Lần đầu nên thử ở chỗ rộng và đứng gần để bấm DỪNG KHẨN.
+
+4. Tâm vòi vẫn như cũ (x -0,23; y +0,03, đo hôm 05/12). Hai video hôm nay phun trượt vì xe quay ngược, không phải vì tâm vòi sai. Sau khi xe quay đúng chiều, hãy thử lại. Nếu nước vẫn lệch, chỉnh "aim_point" trong app/robot_profile.json theo ghi chú bên dưới.
+
+5. Với ESP32 V5.27 trở lên, giao diện không còn hiện dòng "Bơm AUTO đang khóa · chưa nhận mốc camera–vòi". Vòi gắn cố định nên không cần mốc này.
+
+
+Phần dưới là ghi chú bản trước (APP V2.26 · ESP32 CHÍNH V5.28).
 
 APP V2.26 + ESP32 CHÍNH V5.28 (05/12/2026, theo hai video chạy xe lúc 18:06 và 18:23). PHẢI NẠP LẠI ESP32 CHÍNH (NAP_FIRMWARE.cmd, mục 1).
 

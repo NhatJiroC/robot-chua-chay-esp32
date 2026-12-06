@@ -64,7 +64,7 @@ sys.path.insert(0, GOC)
 from operator_input import GamepadSource, PanHoldControl, PumpPulseControl, deadzone  # noqa: E402
 from nhan_dien_lua import BoNhanDien  # noqa: E402  (thuat toan nhan dien lua dung chung voi mo phong / phan train)
 TRANG = os.path.join(GOC, "giao_dien")
-PHIEN_BAN_APP = "APP_DIEU_KHIEN_V2.26"
+PHIEN_BAN_APP = "APP_DIEU_KHIEN_V2.27"
 
 # ── Bang ten, lay dung tu fire_core.h ──────────────────────────────────────────
 TEN_TRANG_THAI = ["MANUAL", "IDLE", "SUSPECT", "ALIGN", "APPROACH", "AIM", "SPRAY", "REST", "ESTOP",
@@ -99,7 +99,9 @@ BIT_CHAN = [
     ("Có khói, đã hết lượt dò mà camera chưa thấy lửa", True),
     ("Chưa hiệu chuẩn mốc camera–vòi • khóa bơm tự động", True),
     ("Xe ở gần hơn cự ly đã hiệu chuẩn cho vòi", True),
-    ("AUTO chưa có tải bơm và chế độ có nước", True)]
+    ("AUTO chưa có tải bơm và chế độ có nước", True),
+    # firmware V5.29: ảnh trôi NGƯỢC lệnh xoay (bánh trái/phải đổi chỗ, app gửi H MAP cũ) -> dừng, chờ người
+    ("Bánh quay ngược lệnh xoay • kiểm tra swap trong hw_config.json", True)]
 BIT_PHIEU = ["Hồng ngoại", "Khói MQ-2", "Camera", "Camera phủ quyết", "Có hướng", "Siêu âm hợp lệ"]
 MQ_TRANG_THAI = {1: "đang làm nóng", 2: "đang lấy nền", 3: "sẵn sàng"}
 
@@ -679,7 +681,7 @@ class DuongGiaLap(Duong):
     """Khong co phan cung: bat chuoc giao thuc ESP32 HIL de thu toan bo giao dien,
     ke ca bat/tat tai, dong P, dong R va mat lien lac. KHONG phai mo phong loi that."""
     co_tai_that = True
-    firmware = "FIRE_CORE_HIL_V5.28"
+    firmware = "FIRE_CORE_HIL_V5.29"
 
     def __init__(self):
         super().__init__()
@@ -1549,6 +1551,7 @@ class App:
                 self.canh_bao[ma] = (muc, chu)
 
     def _nap_ho_so(self):
+        self.dau_ho_so = self._dau_tep_ho_so()
         try:
             from robot_profile import RobotProfile, ServoAxis, pan_position_allowed, fixed_camera_mount
             self.ho_so = RobotProfile.load(os.path.join(GOC, self.a.ho_so))
@@ -1585,6 +1588,30 @@ class App:
             self.lenh_moc, self.chi_tiet_moc = fixed_camera_mount(self.ho_so, cfg)
         except Exception as e:
             self.ly_do_khoa_tai, self.mask = "Hiệu chuẩn servo không hợp lệ: %s" % e, None
+
+    def _dau_tep_ho_so(self):
+        """Thời điểm sửa của hồ sơ và hw_config.json (None nếu chưa có tệp)."""
+        dau = []
+        for ten in (self.a.ho_so, self.a.hw_config):
+            try:
+                dau.append(os.path.getmtime(os.path.join(GOC, ten)))
+            except OSError:
+                dau.append(None)
+        return tuple(dau)
+
+    def _doc_lai_ho_so_neu_doi(self):
+        """V2.27 (video 06/12): sửa "swap" trong hw_config.json lúc app đang mở thì app cũ vẫn gửi H MAP cũ sau khi xe
+        reset -> lệnh quay phải thành quay trái. Mỗi lần nối lại xe (tải luôn TẮT lúc này), tệp đã đổi thì đọc lại."""
+        if self.dau_ho_so == self._dau_tep_ho_so():
+            return
+        cu = {k: self.hwcfg.get(k) for k in ("swap", "invL", "invR")}
+        self.mask, self.ly_do_khoa_tai = NHOM_TAI[self.a.tai][0], ""
+        self._nap_ho_so()
+        moi = {k: self.hwcfg.get(k) for k in ("swap", "invL", "invR")}
+        self.ghi("Đã đọc lại %s và %s (tệp đổi sau khi mở app)%s" % (
+            self.a.ho_so, self.a.hw_config,
+            "" if cu == moi else ": bánh swap/invL/invR %s -> %s" % (
+                "/".join(str(int(bool(cu[k]))) for k in cu), "/".join(str(int(bool(moi[k]))) for k in moi))), "canh")
 
     # ── ket noi, bat tay, tu noi lai
     def _giu_ket_noi(self):
@@ -1657,6 +1684,7 @@ class App:
             self.canh("pb", "Firmware %s quá cũ — cần FIRE_CORE_HIL_V5.1 trở lên" % (self.phien_ban or "?"))
             return
         self.canh("pb")
+        self._doc_lai_ho_so_neu_doi()
         if self.ho_so is not None and not self.ly_do_khoa_tai:
             from robot_profile import fixed_camera_mount
             self.lenh_moc, self.chi_tiet_moc = fixed_camera_mount(self.ho_so, self.hwcfg, pb)
@@ -1778,6 +1806,9 @@ class App:
             self.ghi("Đã cấu hình tải với MASK %d, PWM ≤ %d, giới hạn bơm %d ms, pan %s. Tải đang TẮT." % (
                 m, c["pwmmax"], round(1000 * moi_s) if wet and moi_s is not None else 0 if wet else dry_ms,
                 "BẬT" if c["pan_enabled"] else "khoá"))
+            # V2.27: ghi rõ sơ đồ bánh đã gửi để đối chiếu khi xe quay ngược (video 06/12).
+            self.ghi("Sơ đồ bánh: swap=%d invL=%d invR=%d (%s). Thử ở Thủ công: phím D / cần trái gạt phải -> xe quay PHẢI."
+                     % (c["swap"], c["invL"], c["invR"], self.a.hw_config))
             return True
         if self.duong is ket_noi and ket_noi.song and self.tO and time.time() - self.tO <= O_MAT_S:
             thieu = [k for k in can if self.ack.get(k) != "1"] + ([] if self.ack_dem.get("HCAL", 0) >= 2 else ["HCAL"])
@@ -2670,6 +2701,9 @@ class App:
             "che_do_thuc": self.che_do_thuc(now), "tay_xac_nhan": self._tay_xac_nhan(now),
             "phien_lai": self.phien_lai, "web_san_sang": self.web_san_sang, "can_san_sang": self.can_san_sang,
             "moc_voi": self.chi_tiet_moc, "moc_da_nhan": bool(flags & 64),
+            # V2.27: firmware V5.27+ (vòi cố định) gửi H MOUNT OFF -> không cần mốc camera–vòi, bơm AUTO không khóa vì mốc
+            "can_moc": self.lenh_moc != "H MOUNT OFF",
+            "banh": {k: int(bool(self.hwcfg.get(k))) for k in ("swap", "invL", "invR")},
             "bom_co_nuoc": bool(flags & 128), "nhip_bom_ms": self.nhip_bom_ms,
             "ho_tro_moi": ho_tro_moi, "ho_tro_bom_lien_tuc": bom_lien_tuc,
             "bom_lien_tuc": bool(flags & 256), "ho_tro_bom_giu": pb >= (5, 20),

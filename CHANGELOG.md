@@ -2,7 +2,38 @@
 
 `V5.x` là firmware `FIRE_CORE` của ESP32 chính, `V2.x` là app điều khiển trên laptop. Ngày ghi theo ngày đóng gói bản đó. Mỗi gói thường đi kèm một cặp firmware và app.
 
-## Đang dùng: V5.28 · App V2.26 (05/12/2026)
+## Mới nhất: V5.29 · App V2.27 (06/12/2026)
+
+Sửa theo hai video chạy xe lúc 14:29 và 14:33 ngày 06/12/2026 (app V2.26, ESP32 V5.28).
+
+- **Nguyên nhân chính: bánh quay ngược lệnh.** Lệnh "quay phải" (trái +160, phải −160) làm ảnh trôi như xe quay trái. Vì vậy:
+  - tay cầm ngang bị ngược;
+  - AUTO căn hướng đẩy ngọn lửa ra mép ảnh rồi mất ("né lửa");
+  - nước phun trượt.
+
+  Cửa sổ app đang mở từ trước khi sửa `"swap": 1` trong `hw_config.json`, nên sau khi nạp lại ESP32 (bo khởi động lại) app vẫn gửi `H MAP` cũ.
+- **V5.29: phát hiện bánh quay ngược.** Sau mỗi nhịp xoay về phía lửa, khi ảnh đã ổn định, lõi xem góc ngọn lửa đổi theo chiều nào. Trôi cùng chiều lệnh (ngược vật lý) 2 lần liền, hoặc mất lửa ngay sau nhịp xoay về phía lửa, thì xe dừng bánh, không phun và báo `B_TURN_REVERSED` (bit 22) chờ người. Trên mô phỏng xe dừng sau 2,3 giây, không còn xoay mãi. Không báo nhầm khi xe quay nhanh gấp 3 hoặc chậm bằng 1/3 số đoán, hay khi lửa trôi chậm.
+- **V5.29: phun có nước không ngắt vì một số đo siêu âm xa.** Đang phun mà siêu âm nhảy xa một nhịp thì xe phun tiếp. Xe chỉ ngắt bơm khi số đo xa kéo dài khoảng 1 giây (`sprayFarGrace`).
+- **V5.29: tuần tra "chuyên nghiệp" hơn** (`patrolSmart`). Kiểu "dội tường ngẫu nhiên" của robot hút bụi không bản đồ, vì xe chỉ có một siêu âm phía trước, không encoder.
+  - Bị ngắt vì camera nghi nhầm thì tuần tiếp: vòng nhìn đang dở thì xoay nốt, không xoay lại 360° từ đầu.
+  - Xong vòng nhìn thì quay về hướng thoáng nhất (≥ 80% khoảng trống lớn nhất vừa đo) rồi mới đi.
+  - Trước mặt trống xa (≥ 150 cm) thì đi đoạn 4 giây thay vì 2,5 giây.
+  - Cứ 4 đoạn mới nhìn quanh một vòng (cũ: 3). Vừa nhìn quanh trong 60 giây thì không nhìn lại.
+  - Gặp vật: bên xoay và góc (60–150°) ngẫu nhiên, ưu tiên hướng trống ≥ 100 cm. Đang xoay mà mũi xe quét sát vật thì đổi chiều xoay. Ở chỗ chật thì nhận ngay hướng đi được đầu tiên.
+  - Mô phỏng phòng 4 × 3 m có 2 hộp, 6 điểm xuất phát, 5 phút:
+    - xe đi qua khoảng 15% sàn thay vì 8%, tiến khoảng 770 cm thay vì khoảng 270 cm;
+    - camera nhìn được 92% sàn thay vì 88% (lượt kém nhất 86% thay vì 72%);
+    - không va chạm, không lượt nào đứng chờ người.
+- **App V2.27.**
+  - Có thông báo riêng cho "bánh quay ngược lệnh", kèm sơ đồ bánh đang gửi và cách thử bằng phím D.
+  - Mỗi lần nối lại xe, nếu `hw_config.json` hoặc `robot_profile.json` đã đổi từ khi mở app thì app tự đọc lại.
+  - Nhật ký ghi sơ đồ bánh `swap/invL/invR` đã gửi.
+  - Bỏ dòng sai "Bơm AUTO đang khóa · chưa nhận mốc camera–vòi" với firmware V5.27+ (vòi cố định không cần mốc).
+- Bộ test mới `test_real_car_20261206.cpp` (H1–H5b) dựng từ hai video trên.
+
+Trạng thái: cả 19 bộ test C++ đều đạt trên mô phỏng. **Chưa nạp V5.29 lên xe**, xe vẫn đang chạy V5.28. Va chạm sườn: siêu âm phía trước không thấy góc vật nằm bên sườn. Nếu xe quệt vào, nó tự gỡ trong khoảng 2–3 giây nhờ cơ chế "lệnh tiến mà không tới gần".
+
+## V5.28 · App V2.26 (05/12/2026)
 
 Sửa theo hai video chạy xe lúc 18:06 và 18:23 ngày 05/12/2026.
 
