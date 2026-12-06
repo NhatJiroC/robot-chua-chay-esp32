@@ -14,7 +14,7 @@ Mỗi lần nối xe, nhật ký app ghi dòng "Sơ đồ bánh: swap=... invL=.
 
 Mục 1 đến 3 chỉ có sau khi nạp lại ESP32 chính (NAP_FIRMWARE.cmd, mục 1). App V2.27 vẫn chạy được với ESP32 V5.28 đang có trên xe.
 
-1. Bánh quay ngược lệnh thì xe dừng. Xe xoay về phía lửa mà ảnh lại trôi ra xa hai lần, hoặc lửa mất ngay sau nhịp xoay. Khi đó xe dừng bánh, không phun, và giao diện báo "Bánh quay ngược lệnh xoay · xe đã dừng" kèm cách sửa. Xe không còn xoay mãi đẩy lửa ra mép ảnh.
+1. Bánh quay ngược lệnh thì xe dừng. Xe xoay về phía lửa mà đo được ảnh lại trôi ra xa hai lần, hoặc một lần rồi lửa mất ngay ở nhịp xoay sau. Lửa chỉ lụi hay camera chớp mất lửa thì xe không báo. Khi đó xe dừng bánh, không phun, và giao diện báo "Bánh quay ngược lệnh xoay · xe đã dừng" kèm cách sửa. Xe không còn xoay mãi đẩy lửa ra mép ảnh.
 
 2. Đang phun có nước, siêu âm nhảy xa một nhịp thì bơm không ngắt nữa. Trong video 14:33, xe đang phun ở 44 cm thì siêu âm báo 125 cm một nhịp. Bây giờ phải xa liền khoảng 1 giây thì bơm mới ngắt.
 

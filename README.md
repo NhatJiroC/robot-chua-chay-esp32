@@ -89,7 +89,7 @@
 
 | | Thay đổi | Lý do (từ video thử 06/12) |
 |---|---|---|
-| 🔁 | **Phát hiện bánh quay ngược lệnh.** Xoay về phía lửa mà ảnh lại trôi ra xa 2 lần liền: xe dừng, không phun, báo chờ người. App chỉ cách sửa. | Hai bên bánh đổi chỗ, app cũ vẫn gửi sơ đồ bánh cũ: xe "né lửa", phun trượt |
+| 🔁 | **Phát hiện bánh quay ngược lệnh.** Xoay về phía lửa mà đo được ảnh trôi ra xa (2 lần, hoặc 1 lần rồi mất lửa ngay nhịp sau): xe dừng, không phun, báo chờ người. App chỉ cách sửa. Lửa chỉ lụi hay chớp thì không báo. | Hai bên bánh đổi chỗ, app cũ vẫn gửi sơ đồ bánh cũ: xe "né lửa", phun trượt |
 | 🧭 | **Tuần tra kiểu robot hút bụi.** Bị ngắt thì đi tiếp, không xoay lại 360°. Xong vòng nhìn thì đi về hướng thoáng nhất. Gặp vật thì xoay góc ngẫu nhiên, ưu tiên hướng trống xa. | Xe gần như chỉ xoay tại chỗ |
 | 💧 | **Không ngắt bơm vì một số đo siêu âm xa.** Đang phun có nước thì phải xa liền khoảng 1 giây mới ngắt. | Đang phun ở 44 cm thì siêu âm nhảy 125 cm một nhịp |
 | 🖥️ | **App tự đọc lại `hw_config.json`** khi nối lại xe nếu tệp đã đổi, và ghi sơ đồ bánh vào nhật ký. | Sửa `swap` lúc app đang mở mà app không biết |
@@ -305,7 +305,7 @@ g++ -std=c++11 -O2 -I.. -Imock_arduino -o t test_real_car_20261206.cpp && ./t
 Bộ `test_real_car_20261206.cpp` kiểm tra các thay đổi của V5.29, dựng từ hai video ngày 06/12:
 
 - bánh quay ngược thì dừng chờ người, không phun (V5.28 xoay mãi);
-- bánh đúng chiều thì không báo nhầm, kể cả khi lửa trôi chậm, xe quay nhanh hoặc chậm hơn số đoán;
+- bánh đúng chiều thì không báo nhầm, kể cả khi lửa trôi chậm, xe quay nhanh hoặc chậm hơn số đoán, lửa lụi hay camera chớp mất lửa sau mỗi nhịp xoay;
 - siêu âm nhảy xa một nhịp lúc phun thì vẫn phun tới khi tắt lửa, xa kéo dài thì vẫn ngắt bơm;
 - camera nghi nhầm mỗi 20 giây thì xe vẫn đi tuần tiếp;
 - độ phủ phòng 4 × 3 m có vật cản, không va chạm, không kẹt góc.

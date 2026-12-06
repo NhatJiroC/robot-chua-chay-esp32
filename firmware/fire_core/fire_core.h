@@ -524,7 +524,7 @@ class Core {
     havePatrolEnd_ = false;                          // V5.28: tuần tra lại từ đầu
     haveFullSpin_ = false; pLegs_ = 0;               // V5.29: bật lại AUTO thì nhìn quanh lại một vòng
     pInterrupted_ = false; pSeek_ = false; pFullSpin_ = false; pPicking_ = false;
-    wrongTurns_ = 0; turnFault_ = false; wtRefValid_ = false;   // V5.29: người đã đổi chế độ
+    resetWrongTurns(); turnFault_ = false; wtRefValid_ = false;   // V5.29: người đã đổi chế độ
     wtPivMs_ = 0; wtPivDir_ = 0; wtPivMixed_ = false; wtFwd_ = false;
     visualCount_ = visualPivots_ = 0;
     wallWatchUsed_ = false;
@@ -781,7 +781,7 @@ class Core {
   // Nhịp xoay tính theo lệnh bánh THẬT đã xuất (mọi trạng thái): chiều, tổng ms, có đổi chiều / có tiến lùi xen vào.
   float wtRefB_ = 0; bool wtRefValid_ = false, turnFault_ = false, wtPivMixed_ = false, wtFwd_ = false;
   uint32_t tWtRef_ = 0, tWrongTurn_ = 0, wtPivMs_ = 0, wtLostSeq_ = 0; int8_t wtPivDir_ = 0, wtPivLast_ = 0;
-  uint8_t wrongTurns_ = 0, wtLostN_ = 0;
+  uint8_t wrongTurns_ = 0, wrongMeasured_ = 0, wtLostN_ = 0; bool wtLastMeasured_ = false, wtLostAfter_ = false;
   // V5.29 tuần tra bị ngắt (có phiếu): nhớ để tuần TIẾP (vòng nhìn đang dở, lượt tìm lối) thay vì làm lại từ đầu.
   bool pInterrupted_ = false; uint32_t tPatrolLeft_ = 0;
   bool sonarSeen_ = false; uint32_t tSonarValid_ = 0;   // lần cuối siêu âm đo được (để biết cảm biến còn sống)
@@ -1004,8 +1004,8 @@ class Core {
       const float moved = (cb - wtRefB_) * wtPivDir_;          // > 0: trôi cùng chiều lệnh xoay
       const float expect = turnRate_ * wtPivMs_;
       // Xe thật quay chậm hơn số đoán (video 06/12: 5..11° mỗi nhịp) nên chỉ đòi 1/4 góc dự kiến.
-      if (moved >= fmaxf(cfg.wrongTurnMinDeg, 0.25f * expect)) wrongTurnStrike(now);
-      else if (moved <= -fmaxf(1.f, 0.25f * expect)) wrongTurns_ = 0;   // đã thấy xoay đúng chiều
+      if (moved >= fmaxf(cfg.wrongTurnMinDeg, 0.25f * expect)) wrongTurnStrike(now, true);
+      else if (moved <= -fmaxf(1.f, 0.25f * expect)) resetWrongTurns();   // đã thấy xoay đúng chiều
     }
     wtRefB_ = cb; wtRefValid_ = true; tWtRef_ = now;
     wtPivMs_ = 0; wtPivDir_ = 0; wtPivMixed_ = false; wtFwd_ = false;
@@ -1013,10 +1013,18 @@ class Core {
   bool turnSettled() const {
     return out_.left == 0 && out_.right == 0 && frameAfter(tDriveStop_ + cfg.bodySettleMs) && frameAfter(tModeChange_);
   }
-  void wrongTurnStrike(uint32_t now) {
-    if (wrongTurns_ && since(now, tWrongTurn_) > cfg.wrongTurnWindowMs) wrongTurns_ = 0;
+  // Dừng khi ĐO được góc lửa trôi ngược wrongTurnLimit lần, hoặc đo được (limit - 1) lần mà nhịp xoay NGAY SAU lần đo
+  // đó làm mất lửa (bánh ngược thật: nhịp đầu lửa trôi xa thêm, nhịp sau ra khỏi khung). "Mất lửa sau nhịp xoay" một mình
+  // có thể chỉ là lửa lụi / bộ nhận diện chớp: mô phỏng lửa lụi 1,2 s sau mỗi nhịp đếm được tới 46 lần như vậy.
+  void resetWrongTurns() { wrongTurns_ = wrongMeasured_ = 0; wtLastMeasured_ = wtLostAfter_ = false; }
+  void wrongTurnStrike(uint32_t now, bool measured) {
+    if (wrongTurns_ && since(now, tWrongTurn_) > cfg.wrongTurnWindowMs) resetWrongTurns();
     ++wrongTurns_; tWrongTurn_ = now;
-    if (wrongTurns_ >= cfg.wrongTurnLimit) turnFault_ = true;
+    if (measured) ++wrongMeasured_;
+    else if (wtLastMeasured_) wtLostAfter_ = true;
+    wtLastMeasured_ = measured;
+    if (wrongMeasured_ >= cfg.wrongTurnLimit || (wrongMeasured_ && wtLostAfter_ && wrongMeasured_ + 1u >= cfg.wrongTurnLimit))
+      turnFault_ = true;
   }
   // Xoay VỀ PHÍA lửa (chiều nhịp = bên của góc lửa trước nhịp) mà sau đó 5 ảnh ổn định liền không còn lửa, cảm biến
   // lửa cũng không thấy nó ở bên kia (xoay lố) -> lửa đã bị đẩy ra ngoài khung: tính một lần xoay ngược.
@@ -1028,7 +1036,7 @@ class Core {
     wtLostSeq_ = cam_.seq;
     const int8_t otherSide = wtPivDir_ > 0 ? 0 : 2;
     if (++wtLostN_ >= 5 && !(flameDir() && (sector_ == otherSide || sector_ == 1))) {
-      wrongTurnStrike(now); wtRefValid_ = false; wtLostN_ = 0;
+      wrongTurnStrike(now, false); wtRefValid_ = false; wtLostN_ = 0;
     }
   }
   // Độ dịch đón trước (độ) cho mục tiêu đang trôi, tính tới lúc dự kiến chụp ảnh kiểm tra tiếp theo.
@@ -1383,7 +1391,7 @@ class Core {
   void runAuto(uint32_t now, bool budgetOk, int16_t& L, int16_t& R, bool& P) {
     // V5.29: ảnh cho thấy bánh quay ngược lệnh: không xoay, không tiến, không phun nữa; người kiểm tra dây / hw_config.
     if (turnFault_) {
-      turnFault_ = false; wrongTurns_ = 0; wtRefValid_ = false;
+      turnFault_ = false; resetWrongTurns(); wtRefValid_ = false;
       resetDetour(); giveUp(now, B_TURN_REVERSED); return;
     }
     if (!evidence2_) block_ |= veto_ ? B_CAM_VETO : B_VOTES;

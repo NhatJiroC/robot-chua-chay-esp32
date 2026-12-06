@@ -56,6 +56,10 @@ struct FireRig {
   float dist, echoCm, ang;
   bool reversed = false, out = false;     // bánh quay ngược lệnh; lửa đã tắt
   float driftDegPerS = 0, turnDegPerTick = 2.0f;
+  float irRangeCm = 65.f;                // mắt hồng ngoại chỉ thấy lửa trong chừng này (module thật: ~25 cm)
+  bool midBlind = false;                 // mắt giữa không thấy lửa (bị che)
+  bool irDropToo = false;                // lúc camera mất lửa sau nhịp xoay thì mắt IR cũng mất (lửa giấy lụi một lúc)
+  int dropFrames = 0, dropLeft = 0; bool wasPivot = false;   // camera mất lửa N khung sau mỗi nhịp xoay (chớp)
   int glitchEveryMs = 0; bool farAfterPump = false;   // siêu âm nhảy 125 cm khi đang phun
   uint32_t pumpMs = 0, pumpOnAimMs = 0, pivotMs = 0, firstPumpMs = 0, pumpStopMs = 0, farFromMs = 0;
   bool pumped = false, pumpNow = false;
@@ -73,14 +77,21 @@ struct FireRig {
       if (pumpNow && farAfterPump) { echoCm = 125.f; if (!farFromMs) farFromMs = now; }
     }
     core.onSonar({echoCm, echoCm > 0}, ping);
-    const bool midSees = !out && std::fabs(ang) <= 30.f;
+    const bool irNear = dist <= irRangeCm && !(irDropToo && dropLeft > 0);
+    const bool midSees = !out && irNear && !midBlind && std::fabs(ang) <= 30.f;
     const uint16_t m = midSees ? midIr(dist, now) : 4095;
-    const uint16_t left = !out && std::fabs(ang + 35.f) <= 30.f ? 2600 : 4095;
-    const uint16_t right = !out && std::fabs(ang - 35.f) <= 30.f ? 2600 : 4095;
+    const uint16_t left = !out && irNear && std::fabs(ang + 35.f) <= 30.f ? 2600 : 4095;
+    const uint16_t right = !out && irNear && std::fabs(ang - 35.f) <= 30.f ? 2600 : 4095;
     core.onFlame({{left, m, right}, true}, now);
     core.onSmoke({(int16_t)300, 100, true, true}, now);
-    if (now % 100 == 0) core.onCamera({1, ++seq, true, visible(), visible() ? camX() : 0.f, -0.5f, 60}, now);
+    if (now % 100 == 0) {
+      const bool seen = visible() && dropLeft == 0;
+      if (dropLeft > 0) --dropLeft;
+      core.onCamera({1, ++seq, true, seen, seen ? camX() : 0.f, -0.5f, 60}, now);
+    }
     const Output& o = core.step(now);
+    if (!pivoting(o) && wasPivot) dropLeft = dropFrames;
+    wasPivot = pivoting(o);
     if (pivoting(o)) {
       pivotMs += 20;
       const float dir = o.left > o.right ? 1.f : -1.f;   // +1: lệnh quay phải
@@ -234,6 +245,47 @@ int main() {
           "H1 tái hiện V5.28: bánh quay ngược -> căn hướng đẩy lửa ra xa, không phun trúng");
     check(stopAt && stopAt <= 15000 && b.pumpMs == 0 && ob.left == 0 && ob.right == 0 && b.pivotMs < a.pivotMs,
           "H1 V5.29: thấy ảnh trôi ngược lệnh xoay -> dừng bánh, chờ người (B_TURN_REVERSED), không phun");
+  }
+  // H1b: như H1 nhưng mắt hồng ngoại chỉ thấy lửa trong 25 cm (module thật): vẫn phải dừng nhờ góc đo trên ảnh.
+  {
+    FireRig b(cfgV529(), 47.f, 13.f); b.reversed = true; b.irRangeCm = 25.f;
+    uint32_t stopAt = 0;
+    for (int i = 0; i < 40000 / 20 && !stopAt; ++i) {
+      const Output& o = b.tick();
+      if (o.reason == R_NEED_OPERATOR && (o.operatorCause & B_TURN_REVERSED)) stopAt = b.now;
+    }
+    std::printf("    H1b V5.29 IR không thấy lửa ở 47 cm: dừng lúc %u ms, xoay %u ms, phun %u ms\n", stopAt, b.pivotMs, b.pumpMs);
+    check(stopAt && stopAt <= 15000 && b.pumpMs == 0, "H1b V5.29: bánh ngược, IR không thấy lửa -> vẫn dừng chờ người, không phun");
+  }
+  // H2f: bánh ĐÚNG chiều, nhưng sau mỗi nhịp xoay lửa lụi 0,8 s: camera và mắt IR cùng không thấy
+  // -> "mất lửa sau nhịp xoay" một mình (không đo được góc trôi ngược) không được làm dừng xe.
+  {
+    FireRig b(wet(cfgV529()), 47.f, 22.f); b.irDropToo = true; b.dropFrames = 8;
+    bool fault = false;
+    for (int i = 0; i < 60000 / 20 && !b.out; ++i) {
+      const Output& o = b.tick();
+      fault = fault || (o.operatorCause & B_TURN_REVERSED);
+    }
+    std::printf("    H2f camera chớp mất lửa sau mỗi nhịp xoay: phun %u ms, trúng %u ms, xoay %u ms, lửa tắt=%d, báo ngược=%d\n",
+                b.pumpMs, b.pumpOnAimMs, b.pivotMs, b.out, fault);
+    check(!fault, "H2f V5.29: bánh đúng chiều, camera chớp mất lửa sau mỗi nhịp xoay -> không báo nhầm bánh ngược");
+  }
+  // H2g: lửa lụi lâu hơn (1,2 s) sau MỖI nhịp xoay, có/không trôi, lửa lệch 13..28°: lõi đếm được rất nhiều lần "mất lửa
+  // sau nhịp xoay" (tới 46) mà không đo được lần nào trôi ngược -> không được dừng (quy tắc đầu "2 lần là dừng" sẽ dừng).
+  {
+    int bad = 0, runs = 0, outs = 0;
+    const float a0s[3] = {13.f, 25.f, -28.f}, drifts[3] = {0.f, 3.f, -4.f};
+    for (float a0 : a0s) for (float dr : drifts) {
+      FireRig b(wet(cfgV529()), 47.f, a0); b.irDropToo = true; b.dropFrames = 12; b.driftDegPerS = dr;
+      bool fault = false;
+      for (int i = 0; i < 60000 / 20 && !b.out; ++i) {
+        const Output& o = b.tick();
+        fault = fault || (o.operatorCause & B_TURN_REVERSED);
+      }
+      ++runs; bad += fault; outs += b.out;
+    }
+    std::printf("    H2g lửa lụi 1,2 s sau mỗi nhịp xoay: %d/%d lượt báo nhầm bánh ngược, %d/%d lượt dập tắt lửa\n", bad, runs, outs, runs);
+    check(bad == 0, "H2g V5.29: lửa lụi sau mỗi nhịp xoay (không đo được trôi ngược) -> không báo nhầm bánh ngược");
   }
   // H2: bánh đúng chiều, cùng cảnh; lửa trôi chậm; xe quay nhanh gấp 3 số đoán (nhịp đầu xoay lố)
   {
